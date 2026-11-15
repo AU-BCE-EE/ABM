@@ -470,6 +470,24 @@ add_test('wash_enrichment', function() {
   check(d1$RFd[i] > 1.05 * d0$RFd[i], 'resid_enrich has no effect on residual RFd after wash')
   d1
 }, regression = FALSE)
+add_test('wash_enrichment_mic_wash', function() {
+  # resid_enrich['mic_wash'] is used for microbes at the emptying after washing only; mic_wash = mic gives same results
+  m <- mng(wash_int = 30, wash_water = 20000, rest_d = 0, empty_int = 0)
+  d0 <- run_abm(days = 40, mng_pars = modlist(m, resid_enrich = c(OM = 0, mic = 0)))
+  d1 <- run_abm(days = 40, mng_pars = modlist(m, resid_enrich = c(OM = 0, mic = 0, mic_wash = 0)))
+  d2 <- run_abm(days = 40, mng_pars = modlist(m, resid_enrich = c(OM = 0, mic = 0, mic_wash = 4)))
+  num <- names(d0)[sapply(d0, is.numeric)]
+  check(isTRUE(all.equal(d0[num], d1[num], check.attributes = FALSE)), 'mic_wash = mic differs from no mic_wash')
+  i <- which(d0$time == 30)[2]
+  g <- grp_pars2.0$grps[1]
+  check(d2[[g]][i] > 1.3 * d0[[g]][i], 'mic_wash has no effect on microbes after wash')   # residual fraction ~0.64 here
+  check(abs(d2$RFd[i] - d0$RFd[i]) < 1e-6 * d0$RFd[i], 'mic_wash changes organic matter')
+  for (e in c('COD', 'C', 'N')) check(max(abs(d2[[paste0(e, '_bal_rel_resid')]]), na.rm = TRUE) < 1e-6, paste(e, 'balance with mic_wash'))
+  # also through add_pars (vector element)
+  d3 <- run_abm(days = 40, mng_pars = modlist(m, resid_enrich = c(OM = 0, mic = 0)), add_pars = list(resid_enrich.mic_wash = 4))
+  check(isTRUE(all.equal(d2[num], d3[num], check.attributes = FALSE)), 'mic_wash in add_pars differs')
+  NULL
+}, regression = FALSE)
 add_test('stoichiometry_balanced', function() {
   # Fermentation and respiration reactions in hard_pars() must be balanced for C, H, O, N, and COD,
   # with substrate COD equal to mol_COD (used in rates_cpp() to convert g COD to mol)

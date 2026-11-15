@@ -230,7 +230,8 @@ abm_variable <- function(days, delta_t, times, y, pars, warn, slurry_mass_approx
         y['slurry_mass'] <- y['slurry_mass'] + wash_water[i]
         
         # And empty again, leaving same residual mass as always, and enriching for particles
-        y <- emptyStore(y, resid_mass = slurry_mass[j], resid_enrich = pars$resid_enrich)
+        # (microbes with resid_enrich['mic_wash'] if given)
+        y <- emptyStore(y, resid_mass = slurry_mass[j], resid_enrich = pars$resid_enrich, wash = TRUE)
         which_eff <- grepl('_eff$', names(y))
         y.eff <- y.eff + y[which_eff]
         y <- y[!which_eff]

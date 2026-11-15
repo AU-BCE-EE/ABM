@@ -3,7 +3,10 @@
 
 # Note: enrich_names could also be length 1 vector: '^xa|^RFd$|^iNDF$' etc.
 
-emptyStore <- function(y, resid_mass, resid_enrich, 
+# wash = TRUE: emptying after addition of wash water. Microbes then use resid_enrich['mic_wash'] if given
+# (e.g., biomass in settled or attached solids that stays in the storage when the wash water is removed),
+# otherwise resid_enrich['mic'] as at any emptying
+emptyStore <- function(y, resid_mass, resid_enrich, wash = FALSE,
                        enrich_names_mic = c('^xa', '^m[0-9]', '^sr[0-9]'),
                        enrich_names_OM = c('^RFd$', '^CPs$', '^iNDF$', '^VSd$', '^Cfat$', '^starch$', '^ash$'),
                        ignore_names = c('_cum_', '_conv_', 'cum$')) {
@@ -14,6 +17,9 @@ emptyStore <- function(y, resid_mass, resid_enrich,
   # A single (unnamed) enrichment factor is used for both organic matter and microbes (as in earlier versions)
   if (length(resid_enrich) == 1 && is.null(names(resid_enrich))) {
     resid_enrich <- c(OM = resid_enrich[[1]], mic = resid_enrich[[1]])
+  }
+  if (wash && 'mic_wash' %in% names(resid_enrich)) {
+    resid_enrich[['mic']] <- resid_enrich[['mic_wash']]
   }
 
   which.ignore <- grepl(paste(ignore_names, collapse = '|'), names(y))

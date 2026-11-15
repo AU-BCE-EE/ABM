@@ -945,6 +945,26 @@ add_test('conc_fresh_VFA_C_optional', function() {
   check(abs(d$C_conc_fresh[1] - (a$C_conc_fresh[1] - 0.3 * vc)) < 1e-10, 'C_conc_fresh does not use VFA_C')
   NULL
 }, regression = FALSE)
+add_test('H2_split', function() {
+  # sub_H2 = 1: group consumes the H2 pool, fermentation H2 goes to H2 pool instead of VFA
+  # sub_H2 all 0 (default): identical to no sub_H2 (lumped pool), H2 pool stays empty
+  a <- run_abm(days = D)
+  b <- run_abm(days = D, add_pars = list(sub_H2 = 0))
+  num <- names(a)[sapply(a, is.numeric)]
+  check(isTRUE(all.equal(a[num], b[num], tolerance = 1e-12, check.attributes = FALSE)), 'sub_H2 = 0 differs from default')
+  check(all(a$H2 == 0), 'H2 pool not empty without H2 consumers')
+  h <- grp_pars2.0$grps[1]
+  d <- run_abm(days = D, add_pars = list(sub_H2 = setNames(1, h), ks_coefficient = setNames(1e-3, h)))
+  check(max(d$H2) > 0, 'H2 pool empty with H2 consumer')
+  check(!isTRUE(all.equal(a$VFA_conc, d$VFA_conc)), 'H2 split did not change VFA')
+  for (e in c('COD', 'C', 'N')) {
+    check(max(abs(d[[paste0(e, '_bal_rel_resid')]]), na.rm = TRUE) < 1e-6, paste(e, 'balance does not close with H2 split'))
+  }
+  # startup carries the H2 pool over
+  s <- run_abm(days = D, startup = 1, add_pars = list(sub_H2 = setNames(1, h)))
+  check(s$H2[1] > 0, 'H2 pool not carried over by startup')
+  NULL
+}, regression = FALSE)
 add_test('add_pars_unnamed_vector_parameter', function() {
   # Unnamed single value for a parameter with several elements sets all elements (was silently ignored)
   m0 <- mng(resid_enrich = c(OM = 0, mic = 0))

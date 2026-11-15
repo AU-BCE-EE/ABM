@@ -15,6 +15,8 @@ elementContent <- function(x, cc, mic_names, N_VSd) {
   mic <- if (is.data.frame(x)) rowSums(x[, mic_names, drop = FALSE]) else sum(x[mic_names])
   COD <- mic + x[['xa_dead']] + x[['RFd']] + x[['iNDF']] + x[['VSd']] + x[['starch']] +
          x[['CPs']] + x[['CPf']] + x[['Cfat']] + x[['VFA']]
+  # H2 pool (COD, no C or N); missing in output from older versions
+  if ('H2' %in% names(x)) COD <- COD + x[['H2']]
   C <- (mic + x[['xa_dead']]) / cc[['C_xa']] + x[['RFd']] / cc[['C_RFd']] + x[['iNDF']] / cc[['C_iNDF']] +
        x[['VSd']] / cc[['C_VSd']] + x[['starch']] / cc[['C_starch']] + (x[['CPs']] + x[['CPf']]) / cc[['C_CP']] +
        x[['Cfat']] / cc[['C_Cfat']] + x[['VFA_C']] + x[['urea']] / cc[['C_N_urea']]

@@ -42,6 +42,13 @@ abm <- function(
   # Was init_pars given by the user? If not, conc_fresh given in add_pars is also used as starting concentration (see below)
   init_missing <- missing(init_pars)
 
+  # Substrate of each microbial group (grp_pars element sub_H2): 1 = H2 pool (hydrogenotrophic methanogens),
+  # 0 = VFA pool (acetate etc.). If no group has sub_H2 = 1, fermentation H2 goes to the VFA pool (lumped
+  # acetate + H2 pool as in earlier versions) and the H2 pool stays empty. Default 0 for parameter sets without it
+  if (is.null(grp_pars$sub_H2)) grp_pars$sub_H2 <- c(all = 0)
+  if (!is.null(anim_pars) && is.null(anim_pars$sub_H2)) anim_pars$sub_H2 <- c(all = 0)
+  if (!is.null(pars) && is.null(pars$sub_H2)) pars$sub_H2 <- c(all = 0)
+
   # If startup repetitions are requested, repeat some number of times before returning results
   if (startup > 0) {
 
@@ -104,6 +111,8 @@ abm <- function(
 
         init_pars$conc_init <- unlist(tso[nrow(tso), paste0(cf_names, '_conc')])
         names(init_pars$conc_init) <- cf_names
+        # H2 pool (not in conc_fresh)
+        init_pars$conc_init['H2'] <- tso[nrow(tso), 'H2_conc']
 
         # Microbial groups (could be changed in add_pars)
         # add_pars can be a list or a named vector (e.g. parameter estimates from optim()), so no $ here
@@ -418,8 +427,10 @@ abm <- function(
          VFA_C = slurry_mass_init * if ('VFA_C' %in% names(pars$conc_init)) pars$conc_init[['VFA_C']] else pars$conc_init[['VFA']] / pars$COD_conv[['C_VFA']],
          # Cumulative load of non-degradable COD and inorganic N, for dCOD/ndCOD and Ninorg/Norg loads
          ndCOD_load_cum = 0,
-         Ninorg_load_cum = 0)
-  
+         Ninorg_load_cum = 0,
+         # H2 pool (g COD), only used if a microbial group has sub_H2 = 1 (not in conc_fresh, 0 unless given in conc_init)
+         H2 = slurry_mass_init * if ('H2' %in% names(pars$conc_init)) pars$conc_init[['H2']] else 0)
+
   if (!is.null(starting)) {
     start.vars <- c('slurry_mass', 'xa_dead', 'iNDF', 'ash', 'RFd', 'VSd', 'starch', 'CPs', 'CPf', 'Cfat', 'VFA', 'urea', 'TAN', 'sulfate', 'sulfide')
     if (any(miss <- !c(start.vars, pars$grps) %in% names(starting))) {
@@ -432,6 +443,7 @@ abm <- function(
     } else {
       y['VFA_C'] <- y['VFA'] / pars$COD_conv[['C_VFA']]
     }
+    if ('H2' %in% names(starting)) y['H2'] <- starting[nrow(starting), 'H2']
     # Microbial biomass (g)
     y[1:length(pars$grps)] <- unlist(starting[nrow(starting), pars$grps])
   }
@@ -462,7 +474,7 @@ abm <- function(
   mic_names <- pars$grps
   eff_names <- names(dat[grepl("_eff$", names(dat))])
   eff_conc_names <- eff_names[eff_names != "slurry_mass_eff"]
-  conc_names <-  c('TAN', 'xa_dead', 'urea', 'RFd', 'iNDF', 'ash', 'VSd', 'starch', 'Cfat', 'CPs', 'CPf', 'VFA', 'VFA_C', 'sulfide', 'sulfate', mic_names)
+  conc_names <-  c('TAN', 'xa_dead', 'urea', 'RFd', 'iNDF', 'ash', 'VSd', 'starch', 'Cfat', 'CPs', 'CPf', 'VFA', 'VFA_C', 'H2', 'sulfide', 'sulfate', mic_names)
   dat_conc <- dat[, conc_names]/(dat$slurry_mass)
   dat_eff_conc <- dat[, eff_conc_names]/(dat$slurry_mass_eff)
   names(dat_conc) <- paste0(names(dat_conc), '_conc')
@@ -532,7 +544,7 @@ abm <- function(
   # Effluent: state variable columns with _eff suffix (microbial biomass columns are those that are not other state variables)
   eff_x <- dat[, eff_conc_names, drop = FALSE]
   names(eff_x) <- sub('_eff$', '', names(eff_x))
-  mic_eff_names <- setdiff(names(eff_x), c('xa_dead', 'RFd', 'iNDF', 'ash', 'VSd', 'starch', 'CPs', 'CPf', 'Cfat', 'VFA', 'VFA_C', 'urea', 'TAN', 'sulfate', 'sulfide'))
+  mic_eff_names <- setdiff(names(eff_x), c('xa_dead', 'RFd', 'iNDF', 'ash', 'VSd', 'starch', 'CPs', 'CPf', 'Cfat', 'VFA', 'VFA_C', 'H2', 'urea', 'TAN', 'sulfate', 'sulfide'))
   el_eff <- elementContent(eff_x, pars$COD_conv, mic_eff_names, N_VSd)
   dat$C_eff_conc <- el_eff$C / dat$slurry_mass_eff
   dat$Ninorg_eff_conc <- dat$urea_eff_conc + dat$TAN_eff_conc

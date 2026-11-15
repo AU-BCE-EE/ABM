@@ -64,7 +64,7 @@ static double pH_from_SO4_pig(double conc_SO4) {
 static void rates_dims(SEXP parms, const double *p_idx, int &nn, int &n_out) {
   int n_mic = Rf_asInteger(VECTOR_ELT(parms, (R_xlen_t)p_idx[2]));
   int n_cf = interpTabNcol(VECTOR_ELT(parms, (R_xlen_t)p_idx[62]));
-  nn = n_mic + 42;
+  nn = n_mic + 43;
   n_out = 9 + n_cf + 4 + 11 * n_mic + 1;
 }
 
@@ -107,6 +107,14 @@ static void rates_core(double t, const double *y_in, int ny, SEXP parms, const d
   double sulfide = y[n_mic+14];
   // n_mic+15 to n_mic+38 and n_mic+40 to n_mic+41 are cumulative variables, see derivatives below
   double VFA_C = y[n_mic+39];
+  // H2 pool (g COD), used only if some methanogen group consumes H2 (sub_H2 = 1), see below
+  double H2_pool = y[n_mic+42];
+
+  // Substrate of each microbial group: 1 = H2 pool (hydrogenotrophic), 0 = VFA pool (acetate etc.)
+  // Without any H2 consumer, fermentation H2 goes to the VFA pool (lumped acetate + H2, as in earlier versions)
+  const double *sub_H2 = REAL(P(66));
+  bool H2_split = false;
+  for (int i = 0; i < n_mic; ++i) if (sub_H2[i] > 0.5) H2_split = true;
 
   double time_sum = t + t_run; // Time since start of complete simulation
 
@@ -313,10 +321,20 @@ static void rates_core(double t, const double *y_in, int ny, SEXP parms, const d
   }
 
   // By methanogens, affected by inhibition terms
+  // Substrate is the H2 pool for hydrogenotrophic groups (sub_H2 = 1), otherwise the VFA pool
   for(int i = 0; i < n_meth; ++i) {
     int idx = (int) i_meth[i];
-    rut[idx] = ((qhat[idx] * VFA / (slurry_mass) * xa[idx] / (slurry_mass)) / (scale_ks_coefficient * ks[idx] + VFA / (slurry_mass)) *
+    double S = (H2_split && sub_H2[idx] > 0.5) ? H2_pool : VFA;
+    rut[idx] = ((qhat[idx] * S / (slurry_mass) * xa[idx] / (slurry_mass)) / (scale_ks_coefficient * ks[idx] + S / (slurry_mass)) *
       (slurry_mass)) * cum_inhib[idx];
+  }
+  // Uptake from the H2 pool and from the VFA pool (sulfate reducers always use the VFA pool)
+  double sum_rut_H2 = 0.0;
+  if (H2_split) {
+    for(int i = 0; i < n_meth; ++i) {
+      int idx = (int) i_meth[i];
+      if (sub_H2[idx] > 0.5) sum_rut_H2 += rut[idx];
+    }
   }
 
   // Stop if any rut are below 0
@@ -375,6 +393,9 @@ static void rates_core(double t, const double *y_in, int ny, SEXP parms, const d
   double H2 = ferm[7];
 
   double VFA_H2_ferm = C2H4O2 * 64 + H2 * 16;
+  // COD from fermentation to the H2 pool and the VFA pool
+  double H2_ferm = H2_split ? H2 * 16 : 0.0;
+  double VFA_ferm = VFA_H2_ferm - H2_ferm;
   double TAN_min_ferm = ferm[3] * 14.007;
 
   double CO2_ferm = ferm[8] * 44.01;
@@ -416,6 +437,7 @@ static void rates_core(double t, const double *y_in, int ny, SEXP parms, const d
   double COD_conv_C_N_urea = COD_conv[22];
 
   double sum_rut = std::accumulate(rut.begin(), rut.end(), 0.0);
+  double sum_rut_VFA = sum_rut - sum_rut_H2;
   // Catabolic part of methanogen VFA uptake (COD to CH4): the yield fraction goes to biomass
   const double *yield = V(51);
   double sum_catmeth = 0.0;
@@ -443,10 +465,11 @@ static void rates_core(double t, const double *y_in, int ny, SEXP parms, const d
 
   // VFA C taken up by methanogens and sulfate reducers goes to biomass, CH4 (methanogens), and CO2 (remainder)
   // CO2 can be negative if pool is rich in H2 (hydrogenotrophic methanogenesis consumes CO2)
+  // H2 pool has no C: hydrogenotrophic CH4 and biomass C come from CO2 (negative CO2_meth contribution)
   double C_upt_meth = 0.0, C_growth_meth = 0.0;
   for(int i = 0; i < n_meth; ++i) {
     int idx = (int) i_meth[i];
-    C_upt_meth += rut[idx] * VFA_fC;
+    if (!(H2_split && sub_H2[idx] > 0.5)) C_upt_meth += rut[idx] * VFA_fC;
     C_growth_meth += scale_yield * yield[idx] * rut[idx] / COD_conv_C_xa;
   }
   double C_upt_sr = 0.0, C_growth_sr = 0.0;
@@ -499,7 +522,7 @@ static void rates_core(double t, const double *y_in, int ny, SEXP parms, const d
   // Microbial uptake of VFA: VFA -> CH4 + CO2 + sulfide (COD) + biomass
   // COD: uptake - catabolism (CH4, sulfide) - growth (biomass), 0 if every group is a methanogen or sulfate reducer
   double COD_gap_growth = sum_rut - sum_catmeth - sum_catsr - sum_growth;
-  double C_gap_uptake = sum_rut * VFA_fC - sum_catmeth / COD_conv_CH4 * C_CH4 -
+  double C_gap_uptake = sum_rut_VFA * VFA_fC - sum_catmeth / COD_conv_CH4 * C_CH4 -
     (CO2_meth + CO2_sr) * C_CO2 - sum_growth_C;
   // Hydrolysis of dead biomass: xa_dead -> VFA
   double C_gap_xa_dead = h_xa_dead / COD_conv_C_xa - C_VFA_xa_dead;
@@ -515,7 +538,7 @@ static void rates_core(double t, const double *y_in, int ny, SEXP parms, const d
   double C_gap_urea = rut_urea / COD_conv_C_N_urea - rut_urea / COD_conv_CO2_ureo * C_CO2;
 
   // Derivatives
-  int nn = n_mic + 42;
+  int nn = n_mic + 43;
   std::fill(derivatives, derivatives + nn, 0.0);
 
   for (int i = 0; i < n_mic; i++) {
@@ -532,7 +555,7 @@ static void rates_core(double t, const double *y_in, int ny, SEXP parms, const d
   derivatives[n_mic+7] = slurry_prod_rate * conc_fresh_CPs - alpha_CPs * CPs - respiration * CPs / sub_resp;
   derivatives[n_mic+8] = slurry_prod_rate * conc_fresh_CPf - alpha_CPf * CPf - respiration * CPf / sub_resp;
   derivatives[n_mic+9] = slurry_prod_rate * conc_fresh_Cfat - alpha_Cfat * Cfat - respiration * Cfat / sub_resp;
-  derivatives[n_mic+10] = alpha_xa_dead * xa_dead + VFA_H2_ferm - sum_rut + slurry_prod_rate * conc_fresh_VFA;
+  derivatives[n_mic+10] = alpha_xa_dead * xa_dead + VFA_ferm - sum_rut_VFA + slurry_prod_rate * conc_fresh_VFA;
   derivatives[n_mic+11] = slurry_prod_rate * conc_fresh_urea - rut_urea;
   derivatives[n_mic+12] = slurry_prod_rate * conc_fresh_TAN + rut_urea + TAN_min_ferm + TAN_min_resp - NH3_emis_rate_pit - NH3_emis_rate_floor - N2O_emis_rate;
   derivatives[n_mic+13] = slurry_prod_rate * conc_fresh_sulfate - sum_catsr / COD_conv_S;
@@ -562,11 +585,13 @@ static void rates_core(double t, const double *y_in, int ny, SEXP parms, const d
   derivatives[n_mic+37] = N_gap_ferm;
   derivatives[n_mic+38] = N_gap_respir;
   // Carbon in VFA pool
-  derivatives[n_mic+39] = C_ace_ferm + C_VFA_xa_dead + C_VFA_fresh - sum_rut * VFA_fC;
+  derivatives[n_mic+39] = C_ace_ferm + C_VFA_xa_dead + C_VFA_fresh - sum_rut_VFA * VFA_fC;
   // Cumulative load of non-degradable COD (iNDF) and inorganic N (TAN + urea)
   // Degradable COD and organic N loads are obtained in R by difference from COD_load_cum and N_load_cum
   derivatives[n_mic+40] = slurry_prod_rate * conc_fresh_iNDF;
   derivatives[n_mic+41] = slurry_prod_rate * (conc_fresh_TAN + conc_fresh_urea);
+  // H2 pool (g COD): H2 from fermentation, uptake by hydrogenotrophic methanogens (0 without H2 consumers)
+  derivatives[n_mic+42] = H2_ferm - sum_rut_H2;
 
   // Other output, as a single flat vector (much faster for deSolve to unlist() than a nested list)
   // Names are created once in R (see outNames.R) and must match the order here
@@ -595,7 +620,7 @@ static void rates_core(double t, const double *y_in, int ny, SEXP parms, const d
   for (int i = 0; i < n_mic; ++i) out[k++] = NH3_inhib[i];
   for (int i = 0; i < n_mic; ++i) out[k++] = NH4_inhib[i];
   for (int i = 0; i < n_mic; ++i) out[k++] = H2S_inhib[i];
-  for (int i = 0; i < n_mic; ++i) out[k++] = VFA / slurry_mass / ks[i];  // sat_index
+  for (int i = 0; i < n_mic; ++i) out[k++] = ((H2_split && sub_H2[i] > 0.5) ? H2_pool : VFA) / slurry_mass / ks[i];  // sat_index
   out[k++] = (VFA_H2_ferm + alpha_xa_dead * xa_dead) / sum_rut;  // VFA_supply_VFA_demand
 }
 

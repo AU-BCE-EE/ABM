@@ -108,14 +108,22 @@ avgRate <- function(cum, time) {
 # directly, so no R code runs during integration. Parameters are passed to C++ once with rates_set_pars().
 # compiled = FALSE: rates_cpp() is called as an R function (slower, same results, for testing and debugging)
 # Set options(ABM.compiled = FALSE) to use the R function in abm()
+# Solver: lsoda, except with separate H2 pool (a group with sub_H2 = 1): the H2 pool is small and turns over fast,
+# which makes the system stiff; lsoda then needs ~4 x more steps, while vode with BDF (mf = 22) is as fast as
+# lsoda without H2 pool (same results within ~1e-4). options(ABM.solver = 'lsoda' or 'vode_bdf') overrides this.
 runLsoda <- function(y, times, pars, compiled = getOption('ABM.compiled', TRUE)) {
+  solver <- getOption('ABM.solver', if (any(pars$sub_H2 > 0.5)) 'vode_bdf' else 'lsoda')
+  ode_fun <- switch(solver,
+                    lsoda = function(...) deSolve::lsoda(...),
+                    vode_bdf = function(...) deSolve::vode(..., mf = 22),
+                    stop('Unknown ABM.solver option: ', solver))
   if (compiled) {
     dims <- rates_set_pars(pars)
     if (length(y) != dims[1]) stop('Length of y (', length(y), ') does not match number of state variables (', dims[1], ')')
-    out <- deSolve::lsoda(y = y, times = times, func = 'rates_derivs', dllname = 'ABM', initfunc = NULL,
-                          parms = NULL, nout = dims[2], outnames = pars$out_names, rtol = 1E-5, atol = 1E-5)
+    out <- ode_fun(y = y, times = times, func = 'rates_derivs', dllname = 'ABM', initfunc = NULL,
+                   parms = NULL, nout = dims[2], outnames = pars$out_names, rtol = 1E-5, atol = 1E-5)
   } else {
-    out <- deSolve::lsoda(y = y, times = times, func = rates_cpp, parms = pars, rtol = 1E-5, atol = 1E-5)
+    out <- ode_fun(y = y, times = times, func = rates_cpp, parms = pars, rtol = 1E-5, atol = 1E-5)
   }
   return(out)
 }

@@ -395,8 +395,7 @@ static void rates_core(double t, const double *y_in, int ny, SEXP parms, const d
   double VFA_H2_ferm = C2H4O2 * 64 + H2 * 16;
   // COD from fermentation to the H2 pool and the VFA pool
   double H2_ferm = H2_split ? H2 * 16 : 0.0;
-  double VFA_ferm = VFA_H2_ferm - H2_ferm;
-  double TAN_min_ferm = ferm[3] * 14.007;
+  double VFA_ferm = VFA_H2_ferm - H2_ferm;  double TAN_min_ferm = ferm[3] * 14.007;
 
   double CO2_ferm = ferm[8] * 44.01;
 

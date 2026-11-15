@@ -64,7 +64,7 @@ static double pH_from_SO4_pig(double conc_SO4) {
 static void rates_dims(SEXP parms, const double *p_idx, int &nn, int &n_out) {
   int n_mic = Rf_asInteger(VECTOR_ELT(parms, (R_xlen_t)p_idx[2]));
   int n_cf = interpTabNcol(VECTOR_ELT(parms, (R_xlen_t)p_idx[62]));
-  nn = n_mic + 43;
+  nn = n_mic + 44;
   n_out = 9 + n_cf + 4 + 11 * n_mic + 1;
 }
 
@@ -537,7 +537,7 @@ static void rates_core(double t, const double *y_in, int ny, SEXP parms, const d
   double C_gap_urea = rut_urea / COD_conv_C_N_urea - rut_urea / COD_conv_CO2_ureo * C_CO2;
 
   // Derivatives
-  int nn = n_mic + 43;
+  int nn = n_mic + 44;
   std::fill(derivatives, derivatives + nn, 0.0);
 
   for (int i = 0; i < n_mic; i++) {
@@ -589,8 +589,12 @@ static void rates_core(double t, const double *y_in, int ny, SEXP parms, const d
   // Degradable COD and organic N loads are obtained in R by difference from COD_load_cum and N_load_cum
   derivatives[n_mic+40] = slurry_prod_rate * conc_fresh_iNDF;
   derivatives[n_mic+41] = slurry_prod_rate * (conc_fresh_TAN + conc_fresh_urea);
-  // H2 pool (g COD): H2 from fermentation, uptake by hydrogenotrophic methanogens (0 without H2 consumers)
-  derivatives[n_mic+42] = H2_ferm - sum_rut_H2;
+  // H2 pool (g COD): H2 from fermentation, uptake by hydrogenotrophic methanogens (0 without H2 consumers),
+  // and loss to the gas phase above saturation (H2_sat, g COD/kg; first order with k_H2_emis, 1/d)
+  double H2_emis_rate = H2_split ? D(68) * std::max(0.0, H2_pool - D(67) * slurry_mass) : 0.0;
+  derivatives[n_mic+42] = H2_ferm - sum_rut_H2 - H2_emis_rate;
+  // Cumulative H2 emission (g COD)
+  derivatives[n_mic+43] = H2_emis_rate;
 
   // Other output, as a single flat vector (much faster for deSolve to unlist() than a nested list)
   // Names are created once in R (see outNames.R) and must match the order here

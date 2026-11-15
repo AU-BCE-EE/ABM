@@ -963,6 +963,13 @@ add_test('H2_split', function() {
   # startup carries the H2 pool over
   s <- run_abm(days = D, startup = 1, add_pars = list(sub_H2 = setNames(1, h)))
   check(s$H2[1] > 0, 'H2 pool not carried over by startup')
+  # H2 above saturation is emitted (no H2 consumer growth: low qhat), the COD balance includes it
+  g <- run_abm(days = D, add_pars = list(sub_H2 = setNames(1, h), qhat_opt = setNames(0.01, h), k_H2_emis = 100))
+  check(max(g$H2_emis_cum) > 0, 'no H2 emission with H2 accumulation')
+  check(max(g$H2_conc) < 2 * 0.0125, 'H2 not limited to about H2_sat')
+  check(max(abs(g$COD_bal_rel_resid), na.rm = TRUE) < 1e-6, 'COD balance does not close with H2 emission')
+  g0 <- run_abm(days = D, add_pars = list(sub_H2 = setNames(1, h), qhat_opt = setNames(0.01, h), k_H2_emis = 0))
+  check(all(g0$H2_emis_cum == 0) && max(g0$H2_conc) > 0.1, 'k_H2_emis = 0 should switch emission off')
   NULL
 }, regression = FALSE)
 add_test('add_pars_unnamed_vector_parameter', function() {

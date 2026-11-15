@@ -172,6 +172,11 @@ abm <- function(
     warning('Parameter(s) given more than once: ', paste(dup, collapse = ', '), '. Only the first one is used.')
   }
 
+  # H2 loss to the gas phase (only with a separate H2 pool): above H2_sat (g COD/kg; default = solubility at 1 atm H2,
+  # ~0.78 mmol/L at 20 deg. C = 0.0125 g COD/kg) the excess is emitted with first order rate k_H2_emis (1/d)
+  if (is.null(pars$H2_sat)) pars$H2_sat <- 0.0125
+  if (is.null(pars$k_H2_emis)) pars$k_H2_emis <- 10
+
   # if variable conc fresh, we need to modify the conc_init a little
   if (is.data.frame(pars$conc_fresh) & (length(pars$conc_init) == length(pars$conc_fresh))) {
     pars$conc_init <- pars$conc_fresh[1, -which(names(pars$conc_fresh) == "time")]
@@ -429,7 +434,9 @@ abm <- function(
          ndCOD_load_cum = 0,
          Ninorg_load_cum = 0,
          # H2 pool (g COD), only used if a microbial group has sub_H2 = 1 (not in conc_fresh, 0 unless given in conc_init)
-         H2 = slurry_mass_init * if ('H2' %in% names(pars$conc_init)) pars$conc_init[['H2']] else 0)
+         H2 = slurry_mass_init * if ('H2' %in% names(pars$conc_init)) pars$conc_init[['H2']] else 0,
+         # Cumulative H2 emission (g COD), loss of H2 above saturation (H2_sat, k_H2_emis)
+         H2_emis_cum = 0)
 
   if (!is.null(starting)) {
     start.vars <- c('slurry_mass', 'xa_dead', 'iNDF', 'ash', 'RFd', 'VSd', 'starch', 'CPs', 'CPf', 'Cfat', 'VFA', 'urea', 'TAN', 'sulfate', 'sulfide')
@@ -503,6 +510,8 @@ abm <- function(
     dat$rCH4 <- dat$CH4_emis_rate <- avgRate(dat$CH4_emis_cum, dat$time)
     dat$rCO2 <- dat$CO2_emis_rate <- avgRate(dat$CO2_emis_cum, dat$time)
   }
+  # H2 emission (g COD/d), always from the cumulative value (no instantaneous output)
+  if ('H2_emis_cum' %in% names(dat)) dat$H2_emis_rate <- avgRate(dat$H2_emis_cum, dat$time)
   
   # Emission per kg slurry in storage (g/kg/d) and per m2 surface (g/m2/d)
   dat$NH3_emis_rate_slurry <- dat$NH3_emis_rate / dat$slurry_mass

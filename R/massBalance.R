@@ -64,7 +64,8 @@ massBalance <- function(dat, pars) {
     COD = list(stored = el$COD,
                load = d0(dat$COD_load_cum),
                removed = d0(dat$COD_eff_cum),
-               emitted = d0(dat$COD_conv_cum_meth) + d0(dat$COD_conv_cum_respir) + d0(dat$COD_conv_cum_sr),
+               emitted = d0(dat$COD_conv_cum_meth) + d0(dat$COD_conv_cum_respir) + d0(dat$COD_conv_cum_sr) +
+                         (if ('H2_emis_cum' %in% names(dat)) d0(dat$H2_emis_cum) else 0),
                gap = gapSum('COD')),
     C = list(stored = el$C,
              load = d0(dat$C_load_cum),

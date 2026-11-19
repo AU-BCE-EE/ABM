@@ -178,19 +178,25 @@ static void rates_core(double t, const double *y_in, int ny, SEXP parms, const d
   const double *T_min = V(11);
   const double *T_max = V(12);
   const double *qhat_opt = V(13);
+  const double *T_tail = V(69);
+  const double *tail_Q10 = V(70);
 
   // Microbial substrate utilization rate
   std::vector<double> qhat(n_mic);
   for (int i = 0; i < n_mic; ++i) {
-    qhat[i] = scale_qhat_opt * ctm1(temp_K, T_opt[i], T_min[i], T_max[i], qhat_opt[i]);
+    qhat[i] = scale_qhat_opt * ctm_tail(temp_K, T_opt[i], T_min[i], T_max[i], qhat_opt[i], T_tail[i], tail_Q10[i]);
   }
 
   // Decay of microorganisms: group-specific rate (decay_rate) at 313 K, faster decay at higher temp up until 313 K, 
   // above which decay is constant at decay_rate
+  // Below 313 K: CTM (T_min 273 K, zero decay at 0 deg C) if decay_Q10 = 0 (default), otherwise Q10 function
   const double *decay_rate_opt = V(14);
+  const double *decay_Q10 = V(71);
   std::vector<double> decay_rate(n_mic);
   for (int i = 0; i < n_mic; ++i) {
-    decay_rate[i] = (temp_K > 313) ? decay_rate_opt[i] : ctm1(temp_K, 313, 273, 325, decay_rate_opt[i]);
+    decay_rate[i] = (temp_K > 313) ? decay_rate_opt[i] :
+      (decay_Q10[i] > 0 ? decay_rate_opt[i] * std::pow(decay_Q10[i], (temp_K - 313) / 10.0) :
+                          ctm1(temp_K, 313, 273, 325, decay_rate_opt[i]));
   }
 
   double g_NH4 = D(15);

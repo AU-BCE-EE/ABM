@@ -11,8 +11,8 @@ Rcpp::Rostream<false>& Rcpp::Rcerr = Rcpp::Rcpp_cerr_get();
 #endif
 
 // CTM_cpp
-NumericVector CTM_cpp(NumericVector tt, NumericVector top, NumericVector tmin, NumericVector tmax, NumericVector yopt);
-RcppExport SEXP _ABM_CTM_cpp(SEXP ttSEXP, SEXP topSEXP, SEXP tminSEXP, SEXP tmaxSEXP, SEXP yoptSEXP) {
+NumericVector CTM_cpp(NumericVector tt, NumericVector top, NumericVector tmin, NumericVector tmax, NumericVector yopt, NumericVector T_tail, NumericVector tail_Q10);
+RcppExport SEXP _ABM_CTM_cpp(SEXP ttSEXP, SEXP topSEXP, SEXP tminSEXP, SEXP tmaxSEXP, SEXP yoptSEXP, SEXP T_tailSEXP, SEXP tail_Q10SEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::traits::input_parameter< NumericVector >::type tt(ttSEXP);
@@ -20,7 +20,9 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< NumericVector >::type tmin(tminSEXP);
     Rcpp::traits::input_parameter< NumericVector >::type tmax(tmaxSEXP);
     Rcpp::traits::input_parameter< NumericVector >::type yopt(yoptSEXP);
-    rcpp_result_gen = Rcpp::wrap(CTM_cpp(tt, top, tmin, tmax, yopt));
+    Rcpp::traits::input_parameter< NumericVector >::type T_tail(T_tailSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type tail_Q10(tail_Q10SEXP);
+    rcpp_result_gen = Rcpp::wrap(CTM_cpp(tt, top, tmin, tmax, yopt, T_tail, tail_Q10));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -48,7 +50,7 @@ END_RCPP
 }
 
 static const R_CallMethodDef CallEntries[] = {
-    {"_ABM_CTM_cpp", (DL_FUNC) &_ABM_CTM_cpp, 5},
+    {"_ABM_CTM_cpp", (DL_FUNC) &_ABM_CTM_cpp, 7},
     {"_ABM_rates_cpp", (DL_FUNC) &_ABM_rates_cpp, 3},
     {"_ABM_rates_set_pars", (DL_FUNC) &_ABM_rates_set_pars, 1},
     {NULL, NULL, 0}

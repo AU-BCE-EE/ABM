@@ -49,6 +49,16 @@ abm <- function(
   if (!is.null(anim_pars) && is.null(anim_pars$sub_H2)) anim_pars$sub_H2 <- c(all = 0)
   if (!is.null(pars) && is.null(pars$sub_H2)) pars$sub_H2 <- c(all = 0)
 
+  # Low-temperature tail of the CTM temperature response (grp_pars elements T_tail and tail_Q10, see ctm.h):
+  # below T_tail, qhat leaves the CTM and declines to zero at 0 deg C with a Q10 (exponential) shape, shifted to reach zero
+  # there (see ctm.h), instead of the CTM reaching zero at T_min. Default T_tail = -Inf (no tail, plain CTM)
+  for (nm in c('T_tail', 'tail_Q10', 'decay_Q10')) {
+    def <- c(T_tail = -Inf, tail_Q10 = 3, decay_Q10 = 0)[[nm]]
+    if (is.null(grp_pars[[nm]])) grp_pars[[nm]] <- c(all = def)
+    if (!is.null(anim_pars) && is.null(anim_pars[[nm]])) anim_pars[[nm]] <- c(all = def)
+    if (!is.null(pars) && is.null(pars[[nm]])) pars[[nm]] <- c(all = def)
+  }
+
   # If startup repetitions are requested, repeat some number of times before returning results
   if (startup > 0) {
 

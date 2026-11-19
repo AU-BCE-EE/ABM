@@ -123,12 +123,15 @@ abm(days = 365,
    \code{yield}, Growth yield of microbial groups (g COD-biomass / g COD-substrate) ;
    \code{xa_fresh}, Concentration of microbial groups in the slurry entering the system (g COD-biomass/kg);
    \code{xa_init}, Initial concentration of microbial groups in the slurry (g COD-biomass/kg);
-   \code{decay_rate}, Deacay rate of microbial groups (1/day);
+   \code{decay_rate}, Deacay rate of microbial groups at 313 K (1/day);
+   \code{decay_Q10}, Optional (default 0) temperature response of decay below 313 K: 0 gives a cardinal temperature model with zero decay at 273 K, a positive value gives \code{decay_rate * decay_Q10^((T - 313)/10)};
    \code{ks_coefficient}, Coefficient used to tune the half saturation constant (g COD-substrate/kg);
    \code{qhat_opt}, Maximum specific substrate utilization rate of microbial groups at their optimum growth temperature (g COD-substrate/g COD-biomass/day);
    \code{T_opt}, Optimum growth temperature of microbial groups (K);
    \code{T_min}, Minimum viable growth temperature of microbial groups (K);
    \code{T_max}, Maximum vaible growth temperature of microbial groups (K);
+   \code{T_tail}, Optional (default -Inf, no tail) temperature where a low-temperature tail leaves the cardinal temperature model (CTM): between 0 deg C and \code{T_tail}, qhat = CTM(\code{T_tail}) * (Q^((T - T_tail)/10) - Q^((T0 - T_tail)/10)) / (1 - Q^((T0 - T_tail)/10)) with Q = \code{tail_Q10} and T0 = 0 deg C, i.e. activity declines from the CTM at \code{T_tail} to zero at 0 deg C instead of reaching zero at \code{T_min} (requires \code{T_min < T_tail < T_opt}; K or deg C);
+   \code{tail_Q10}, Optional (default 3) shape of the low-temperature tail (see \code{T_tail}): larger values give a more convex tail, values close to 1 a linear tail;
    \code{ki_NH3_min}, NH3 concentration at which NH3 inhibition starts (g TAN-nitrogen/kg);
    \code{ki_NH3_max}, NH3 concentration wher microbial groups are 100 percent inhibited (g TAN-nitrogen/kg);
    \code{ki_NH4_min}, NH4 concentration at which NH3 inhibition starts (g TAN-nitrogen/kg);

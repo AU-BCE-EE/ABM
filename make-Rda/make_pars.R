@@ -321,6 +321,7 @@ save(digestate_parsVS3.0, file = '../data/digestate_parsVS3.0.rda')
 # Inhibition (Weibull, see ?abm): ki_<X>_c0 = threshold, ki_<X>_IC50 = 50 % inhibition, exponents in mic_pars4.0 ki_n.
 # Converted from the earlier forms: NH3/NH4 c0 = min, IC50 = (min + max)/2 (identical curve); HAC c0 = 0.05, IC50 =
 # where the earlier form (ki_HAC 0.31) was 0.5; H2S c0 = 0, IC50 = earlier pH-dependent IC50 (slope * pH + int) at pH 7.
+# Hydrolysis (arrh_pars_pig4.0, arrh_pars_cattle4.0): joint per-component lab fits, see the comments there; digestate unchanged.
 # Parameter sets 1.0-3.0 above use the earlier inhibition parameters and do not run with ABM >= 2.0.46.
 # ---------------------------------------------------------------------------------------------------------------------
 
@@ -432,21 +433,28 @@ grp_pars_VS_digestate4.0 <- list(grps = c('m0', 'm1', 'm2','m3','m4','m5','sr1')
 
 arrh_pars_pig4.0 <- list(lnA =  29.96298,
                          E_CH4 = 81000,
-                         A = c(xa_dead= 3.61383 * 10^12, starch = 5 * 3.61383 * 10^12, Cfat = 0.1 * 3.61383 * 10^12, CPs = 3.61383 * 10^12, CPf = 3.61383 * 10^12, RFd = 3.61383 * 10^12, VSd = 3.61383 * 10^12, urea = 4.38*10^15),
-                         E = c(xa_dead= 81557, starch = 81557, Cfat = 81557, CPs = 81557, CPf = 81557, RFd = 81557, VSd = 81557, urea = 81559),
+                         # hydrolysis: joint lab fits (Dalby-2026-hydrolysis-kinetics, pig: Dalby2023 + Wang2026, 2026-11-30):
+                         # Cfat = lipids, CPf/CPs = three-pool N fit (urea with ABM kinetics, one CPs rate), RFd = degradable
+                         # NDF, VSd = degradable VS; A = exp(lnA). xa_dead, starch (no pig data) and urea unchanged
+                         A = c(xa_dead= 3.61383 * 10^12, starch = 5 * 3.61383 * 10^12, Cfat = exp(40.9001), CPs = exp(15.6261), CPf = exp(37.7788), RFd = exp(28.9743), VSd = exp(34.1810), urea = 4.38*10^15),
+                         E = c(xa_dead= 81557, starch = 81557, Cfat = 111181, CPs = 50706, CPf = 93992, RFd = 78593, VSd = 91668, urea = 81559),
                          R = 8.314,
                          VS_CH4 = 6.67,
-                         scale_alpha_opt = list(VSd = 0.46056, notVSd = 0.556886, CP = 2.065),
+                         scale_alpha_opt = list(VSd = 1, notVSd = 1, CP = 1),   # lab rates as they are (refit in ABM_fit)
                          kl = c(NH3 = 336, NH3_floor = 0.36*337, H2S = 0.02),
                          scale_EF_NH3 = 0.0000048)
 
 arrh_pars_cattle4.0 <- list(lnA = 29.67188,
                             E_CH4 = 81000,
-                            A = c(xa_dead= 22497134.8, starch = 5.86*10^18, Cfat = 0, CPs = 1.763612 * 10^12, CPf = 4.10669 * 10^11, RFd = 2.567944 * 10^8, VSd = 22497134.8, urea = 4.38*10^15),
-                            E = c(xa_dead= 55609, starch = 109400, Cfat = 0, CPs = 87515.5450, CPf = 69361.3, RFd = 57867, VSd = 55609, urea = 81559),  # CP is for GRA treatment in MILK project
+                            # hydrolysis: joint lab fits (Dalby-2026-hydrolysis-kinetics, cattle: MILK + NLife, 2026-11-30):
+                            # CPf/CPs = three-pool N fit (urea with ABM kinetics, one CPs rate), VSd = degradable VS (MILK + NLife);
+                            # RFd = degradable NDF, Cfat = lipids, starch (MILK only; Cfat and starch with E fixed at the mean
+                            # E of VS and NDF, 98878 J/mol, not identifiable). A = exp(lnA). xa_dead and urea unchanged
+                            A = c(xa_dead= 22497134.8, starch = exp(38.7374), Cfat = exp(36.4898), CPs = exp(35.2742), CPf = exp(34.5543), RFd = exp(36.7355), VSd = exp(37.5667), urea = 4.38*10^15),
+                            E = c(xa_dead= 55609, starch = 98878, Cfat = 98878, CPs = 98669, CPf = 84383, RFd = 98273, VSd = 99483, urea = 81559),
                             R = 8.314,
                             VS_CH4 = 6.67,
-                            scale_alpha_opt = list(VSd = 0.5766791, notVSd = 0.2002144, CP = 0.79077),
+                            scale_alpha_opt = list(VSd = 1, notVSd = 1, CP = 1),   # lab rates as they are (refit in ABM_fit)
                             kl = c(NH3 = 1000, NH3_floor = 0.36*1000, H2S = 0.02),
                             scale_EF_NH3 = 0.0000048)
 

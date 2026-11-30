@@ -63,6 +63,7 @@
 
   These are default parameter sets.
   Sets with \code{4.0} are the default sets (ABM >= 2.0.46): \code{grp_pars}, \code{arrh_pars} and \code{man_pars} for pig and cattle slurry (\code{_VS_}: degradable VS as substrate input) and digestate, \code{mic_pars4.0}, and complete sets \code{pig_pars4.0}, \code{pig_parsVS4.0}, \code{cattle_pars4.0}, \code{cattle_parsVS4.0} and \code{digestate_parsVS4.0} (for \code{anim_pars}).
+  Hydrolysis kinetics (\code{A}, \code{E} in \code{arrh_pars_pig4.0} and \code{arrh_pars_cattle4.0}) for crude fat, crude protein (fast and slow pool), degradable fibre (RFd) and degradable VS come from joint first-order fits per component to lab incubations (pig: Dalby et al. 2023 and Wang 2026; cattle: MILK and NLife; cattle starch and fat with a fixed activation energy), with \code{scale_alpha_opt} = 1; xa_dead, urea, pig starch and digestate are unchanged from 3.0.
   They use the unified (Weibull) inhibition functions (see \code{\link{abm}}); the NH3 and NH4 inhibition of the earlier sets was converted exactly, the HAC and H2S inhibition approximately.
   Sets \code{1.0} to \code{3.0} are kept unchanged as records; they contain the earlier inhibition parameters and do not run with ABM >= 2.0.46.
   The \code{1.0} versions are from Dalby et al. (2023b) (see Source section). 

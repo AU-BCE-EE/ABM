@@ -10,12 +10,8 @@ hard_pars <- function(pars){
 
   if(any(pars$conc_fresh$VSd <= 10E-9)){
     pars$alpha_opt_scale_type <- pars$scale_alpha_opt[['notVSd']]
-    pars$alpha_opt_scale_CP <- pars$scale_alpha_opt[['CP']]
-
-    
   } else if(any(pars$conc_fresh$VSd > 10E-9)){
     pars$alpha_opt_scale_type  <- pars$scale_alpha_opt[['VSd']]
-    pars$alpha_opt_scale_CP <- pars$scale_alpha_opt[['CP']]
   }
   
   pars$pH_inhib  <- 0 * pars$pH_LL + 1 

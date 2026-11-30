@@ -290,6 +290,12 @@ abm <- function(
   if ('grps' %in% names(add_pars)) {
     pars$grps <- add_pars$grps
   }
+
+  # The CP scale factor of the hydrolysis rates (scale_alpha_opt CP) is removed in ABM 2.0.46 (not identifiable)
+  if ('CP' %in% names(pars$scale_alpha_opt)) {
+    stop('scale_alpha_opt has a CP element, which is no longer used (removed in ABM 2.0.46). Use parameter set 4.0, ',
+         'or put the factor into A of CPs and CPf in arrh_pars.')
+  }
   
   # NTS: Add comment on this (FD?)
   

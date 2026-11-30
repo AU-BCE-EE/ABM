@@ -1,7 +1,7 @@
 # Order of pars elements that are used in rates_cpp()
 # By doing so we can access parms in rates_cpp by indices, which is faster than by names
 # Note: rates_cpp() uses positions in this vector, so only add new elements at the end!
-rates_pars_names <- c('slurry_prod_rate','t_run','n_mic','temp_standard', 'A', 'E', 'scale', 'R', 'alpha_opt_scale_type', 'alpha_opt_scale_CP',
+rates_pars_names <- c('slurry_prod_rate','t_run','n_mic','temp_standard', 'A', 'E', 'scale', 'R', 'alpha_opt_scale_type',
   'T_opt','T_min','T_max','qhat_opt','decay_rate','g_NH4','pH_inhib_overrule','pH_floor','pH_LL','pH_UL','ki_NH3_c0',
   'ki_NH3_IC50','ki_NH4_c0','ki_NH4_IC50','ki_HAC_c0','ki_HAC_IC50','ki_H2S_c0','ki_H2S_IC50','ki_n','area','floor_area',
   'resp','kl','i_meth','i_sr', 'ks_coefficient','ks_SO4','km_urea','conc_fresh', 'carb','pro','lip','ace', 'hyd', 'ace_sr', 'hyd_sr',

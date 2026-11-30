@@ -322,6 +322,7 @@ save(digestate_parsVS3.0, file = '../data/digestate_parsVS3.0.rda')
 # Converted from the earlier forms: NH3/NH4 c0 = min, IC50 = (min + max)/2 (identical curve); HAC c0 = 0.05, IC50 =
 # where the earlier form (ki_HAC 0.31) was 0.5; H2S c0 = 0, IC50 = earlier pH-dependent IC50 (slope * pH + int) at pH 7.
 # Hydrolysis (arrh_pars_pig4.0, arrh_pars_cattle4.0): joint per-component lab fits, see the comments there; digestate unchanged.
+# scale_alpha_opt has no CP element (ABM >= 2.0.46: the CP scale factor is removed, it was not identifiable).
 # Parameter sets 1.0-3.0 above use the earlier inhibition parameters and do not run with ABM >= 2.0.46.
 # ---------------------------------------------------------------------------------------------------------------------
 
@@ -440,7 +441,7 @@ arrh_pars_pig4.0 <- list(lnA =  29.96298,
                          E = c(xa_dead= 81557, starch = 81557, Cfat = 111181, CPs = 50706, CPf = 93992, RFd = 78593, VSd = 91668, urea = 81559),
                          R = 8.314,
                          VS_CH4 = 6.67,
-                         scale_alpha_opt = list(VSd = 1, notVSd = 1, CP = 1),   # lab rates as they are (refit in ABM_fit)
+                         scale_alpha_opt = list(VSd = 1, notVSd = 1),   # lab rates as they are (refit in ABM_fit)
                          kl = c(NH3 = 336, NH3_floor = 0.36*337, H2S = 0.02),
                          scale_EF_NH3 = 0.0000048)
 
@@ -454,17 +455,18 @@ arrh_pars_cattle4.0 <- list(lnA = 29.67188,
                             E = c(xa_dead= 55609, starch = 98878, Cfat = 98878, CPs = 98669, CPf = 84383, RFd = 98273, VSd = 99483, urea = 81559),
                             R = 8.314,
                             VS_CH4 = 6.67,
-                            scale_alpha_opt = list(VSd = 1, notVSd = 1, CP = 1),   # lab rates as they are (refit in ABM_fit)
+                            scale_alpha_opt = list(VSd = 1, notVSd = 1),   # lab rates as they are (refit in ABM_fit)
                             kl = c(NH3 = 1000, NH3_floor = 0.36*1000, H2S = 0.02),
                             scale_EF_NH3 = 0.0000048)
 
 arrh_pars_digestate4.0 <- list(lnA = 30.52167,
                                E_CH4 = 81000,
-                               A = c(xa_dead= 22497134.8, starch = 5.86*10^18, Cfat = 0, CPs = 1.763612 * 10^12, CPf = 4.10669 * 10^11, RFd = 2.567944 * 10^8, VSd = 22497134.8, urea = 4.38*10^15),
+                               # CPs and CPf: A x 1.0255 = the earlier scale_alpha_opt CP factor (removed from ABM, not identifiable)
+                               A = c(xa_dead= 22497134.8, starch = 5.86*10^18, Cfat = 0, CPs = 1.0255 * 1.763612 * 10^12, CPf = 1.0255 * 4.10669 * 10^11, RFd = 2.567944 * 10^8, VSd = 22497134.8, urea = 4.38*10^15),
                                E = c(xa_dead= 55609, starch = 109400, Cfat = 0, CPs = 87515.5450, CPf = 69361.3, RFd = 57867, VSd = 55609, urea = 81559),  # CP is for GRA treatment in MILK project
                                R = 8.314,
                                VS_CH4 = 6.67,
-                               scale_alpha_opt = list(VSd = 2.2829985, notVSd = 0.23923, CP = 1.0255),
+                               scale_alpha_opt = list(VSd = 2.2829985, notVSd = 0.23923),
                                kl = c(NH3 = 1000, NH3_floor = 0.36*1000, H2S = 0.02),
                                scale_EF_NH3 = 0.0000048)
 

@@ -69,7 +69,7 @@ static double pH_from_SO4_pig(double conc_SO4) {
 // Number of derivatives and other output values
 static void rates_dims(SEXP parms, const double *p_idx, int &nn, int &n_out) {
   int n_mic = Rf_asInteger(VECTOR_ELT(parms, (R_xlen_t)p_idx[2]));
-  int n_cf = interpTabNcol(VECTOR_ELT(parms, (R_xlen_t)p_idx[62]));
+  int n_cf = interpTabNcol(VECTOR_ELT(parms, (R_xlen_t)p_idx[61]));
   nn = n_mic + 44;
   n_out = 9 + n_cf + 4 + 11 * n_mic + 1;
 }
@@ -118,31 +118,31 @@ static void rates_core(double t, const double *y_in, int ny, SEXP parms, const d
 
   // Substrate of each microbial group: 1 = H2 pool (hydrogenotrophic), 0 = VFA pool (acetate etc.)
   // Without any H2 consumer, fermentation H2 goes to the VFA pool (lumped acetate + H2, as in earlier versions)
-  const double *sub_H2 = REAL(P(66));
+  const double *sub_H2 = REAL(P(65));
   bool H2_split = false;
   for (int i = 0; i < n_mic; ++i) if (sub_H2[i] > 0.5) H2_split = true;
 
   double time_sum = t + t_run; // Time since start of complete simulation
 
   // Adjust slurry_prod_rate if grazing
-  double t_max_graze = D(58);
+  double t_max_graze = D(57);
   if (t_max_graze != 0.0){
     double t_year = time_sum - floor(time_sum/365) * 365;
-    double t_min_graze = D(57);
-    double slurry_graze_reduc = D(59);
+    double t_min_graze = D(56);
+    double slurry_graze_reduc = D(58);
     if(t_year >= t_min_graze && t_year <= t_max_graze){
       slurry_prod_rate *= slurry_graze_reduc;
     }
   }
 
   // pH and temperature from interpolation tables (constant input = table with 1 row)
-  double pH = interpTab(P(61), time_sum);
+  double pH = interpTab(P(60), time_sum);
   // pH = -1 is code for calculation from sulfate concentration (pH = 'calc')
   if (pH == -1.0) {
     pH = pH_from_SO4_pig(sulfate / slurry_mass);
   }
 
-  double temp_C = interpTab(P(60), time_sum);
+  double temp_C = interpTab(P(59), time_sum);
   if (temp_C <= 0.0) temp_C = 0.00001;
   double temp_K = temp_C + 273.15;
   double temp_standard = D(3);
@@ -160,7 +160,6 @@ static void rates_core(double t, const double *y_in, int ny, SEXP parms, const d
 
   double R = D(7);
   double alpha_opt_scale_type = D(8);
-  double alpha_opt_scale_CP = D(9);
 
   // Hydrolysis rates with Arrhenius function
   // Order: xa_dead, starch, Cfat, CPs, CPf, RFd, VSd, urea
@@ -169,7 +168,6 @@ static void rates_core(double t, const double *y_in, int ny, SEXP parms, const d
     alpha[i] = A[i] * exp(-E[i] / (R * temp_K));
   }
   for (int i = 0; i <= 6; ++i) alpha[i] = alpha[i] * scale_alpha_opt * alpha_opt_scale_type;
-  for (int i = 3; i <= 4; ++i) alpha[i] = alpha[i] * alpha_opt_scale_CP;
 
   double alpha_xa_dead = alpha[0];
   double alpha_starch = alpha[1];
@@ -180,12 +178,12 @@ static void rates_core(double t, const double *y_in, int ny, SEXP parms, const d
   double alpha_VSd = alpha[6];
   double alpha_urea = alpha[7];
 
-  const double *T_opt = V(10);
-  const double *T_min = V(11);
-  const double *T_max = V(12);
-  const double *qhat_opt = V(13);
-  const double *T_tail = V(69);
-  const double *tail_Q10 = V(70);
+  const double *T_opt = V(9);
+  const double *T_min = V(10);
+  const double *T_max = V(11);
+  const double *qhat_opt = V(12);
+  const double *T_tail = V(68);
+  const double *tail_Q10 = V(69);
 
   // Microbial substrate utilization rate
   std::vector<double> qhat(n_mic);
@@ -196,8 +194,8 @@ static void rates_core(double t, const double *y_in, int ny, SEXP parms, const d
   // Decay of microorganisms: group-specific rate (decay_rate) at 313 K, faster decay at higher temp up until 313 K, 
   // above which decay is constant at decay_rate
   // Below 313 K: CTM (T_min 273 K, zero decay at 0 deg C) if decay_Q10 = 0 (default), otherwise Q10 function
-  const double *decay_rate_opt = V(14);
-  const double *decay_Q10 = V(71);
+  const double *decay_rate_opt = V(13);
+  const double *decay_Q10 = V(70);
   std::vector<double> decay_rate(n_mic);
   for (int i = 0; i < n_mic; ++i) {
     decay_rate[i] = (temp_K > 313) ? decay_rate_opt[i] :
@@ -205,33 +203,33 @@ static void rates_core(double t, const double *y_in, int ny, SEXP parms, const d
                           ctm1(temp_K, 313, 273, 325, decay_rate_opt[i]));
   }
 
-  double g_NH4 = D(15);
-  bool pH_inhib_overrule = Rf_asLogical(P(16));
-  double pH_floor = D(17);
-  const double *pH_LL = V(18);
-  const double *pH_UL = V(19);
+  double g_NH4 = D(14);
+  bool pH_inhib_overrule = Rf_asLogical(P(15));
+  double pH_floor = D(16);
+  const double *pH_LL = V(17);
+  const double *pH_UL = V(18);
   // Inhibition: threshold c0 and IC50 per group (g/kg; free NH3-N, NH4+-N, free acetic acid, free H2S-S)
-  const double *ki_NH3_c0 = V(20);
-  const double *ki_NH3_IC50 = V(21);
-  const double *ki_NH4_c0 = V(22);
-  const double *ki_NH4_IC50 = V(23);
-  const double *ki_HAC_c0 = V(24);
-  const double *ki_HAC_IC50 = V(25);
-  const double *ki_H2S_c0 = V(26);
-  const double *ki_H2S_IC50 = V(27);
+  const double *ki_NH3_c0 = V(19);
+  const double *ki_NH3_IC50 = V(20);
+  const double *ki_NH4_c0 = V(21);
+  const double *ki_NH4_IC50 = V(22);
+  const double *ki_HAC_c0 = V(23);
+  const double *ki_HAC_IC50 = V(24);
+  const double *ki_H2S_c0 = V(25);
+  const double *ki_H2S_IC50 = V(26);
   // Weibull exponents, order NH3, NH4, HAC, H2S (ensured by prepRatesPars())
-  const double *ki_n = V(28);
-  double area = D(29);
-  double floor_area = D(30);
-  bool resp = Rf_asLogical(P(31));
-  const double *kl = V(32);
-  const double *i_meth = V(33);
-  int n_meth = Rf_length(P(33));
-  const double *i_sr = V(34);
-  int n_sr = Rf_length(P(34));
-  const double *ks_coefficient = V(35);
-  double ks_SO4 = D(36);
-  double km_urea = D(37);
+  const double *ki_n = V(27);
+  double area = D(28);
+  double floor_area = D(29);
+  bool resp = Rf_asLogical(P(30));
+  const double *kl = V(31);
+  const double *i_meth = V(32);
+  int n_meth = Rf_length(P(32));
+  const double *i_sr = V(33);
+  int n_sr = Rf_length(P(33));
+  const double *ks_coefficient = V(34);
+  double ks_SO4 = D(35);
+  double km_urea = D(36);
 
   double log_HAC = -4.8288 + 21.42/temp_K;
   double log_NH3 = - 0.09046 - 2729.31/temp_K;
@@ -343,7 +341,7 @@ static void rates_core(double t, const double *y_in, int ny, SEXP parms, const d
 
   // Fresh slurry composition, from interpolation table (constant input = table with 1 row)
   // Column order is fixed in R (see conc_fresh_names in internal_helpers.R)
-  SEXP cf_tab = P(62);
+  SEXP cf_tab = P(61);
   int n_cf = interpTabNcol(cf_tab);
   double conc_fresh[15];
   for (int i = 0; i < 15; ++i) conc_fresh[i] = interpTab(cf_tab, time_sum, i);
@@ -366,18 +364,18 @@ static void rates_core(double t, const double *y_in, int ny, SEXP parms, const d
 
   // Fermentation stoichiometry
   // Substrate COD (g COD/mol), order carb, pro, lip, OM (see hard_pars())
-  const double *mol_COD = V(65);
+  const double *mol_COD = V(64);
   double mol_carb = (alpha_RFd * RFd + alpha_starch * starch) / mol_COD[0];
   double mol_pro = (alpha_CPf * CPf + alpha_CPs * CPs) / mol_COD[1];
   double mol_lip = alpha_Cfat * Cfat / mol_COD[2];
   double mol_OM = alpha_VSd * VSd / mol_COD[3];
 
-  const double *carb = V(39);
-  int n_carb = Rf_length(P(39));
-  const double *pro = V(40);
-  const double *lip = V(41);
-  const double *OM = V(55);
-  // V(42) to V(45) (ace, hyd, ace_sr, hyd_sr): no longer used, CO2 from methanogenesis and sulfate reduction
+  const double *carb = V(38);
+  int n_carb = Rf_length(P(38));
+  const double *pro = V(39);
+  const double *lip = V(40);
+  const double *OM = V(54);
+  // V(41) to V(44) (ace, hyd, ace_sr, hyd_sr): no longer used, CO2 from methanogenesis and sulfate reduction
   // is calculated from VFA pool carbon; slots kept so indices stay fixed
 
   std::vector<double> ferm(n_carb);
@@ -401,11 +399,11 @@ static void rates_core(double t, const double *y_in, int ny, SEXP parms, const d
   double mol_lip_resp = respiration * Cfat/sub_resp / mol_COD[2];
   double mol_OM_resp = respiration * VSd/sub_resp / mol_COD[3];
 
-  const double *carb_resp = V(46);
-  int n_carb_resp = Rf_length(P(46));
-  const double *pro_resp = V(47);
-  const double *lip_resp = V(48);
-  const double *OM_resp = V(56);
+  const double *carb_resp = V(45);
+  int n_carb_resp = Rf_length(P(45));
+  const double *pro_resp = V(46);
+  const double *lip_resp = V(47);
+  const double *OM_resp = V(55);
 
   std::vector<double> respir(n_carb_resp);
   for(int i = 0; i < n_carb_resp; ++i) {
@@ -416,7 +414,7 @@ static void rates_core(double t, const double *y_in, int ny, SEXP parms, const d
   double CO2_resp = (respir[8] + respir[4]) * 44.01;
 
   // COD and C conversion factors (order: see COD_conv_names in internal_helpers.R)
-  const double *COD_conv = V(49);
+  const double *COD_conv = V(48);
   double COD_conv_S = COD_conv[8];
   double COD_conv_CH4 = COD_conv[0];
   double COD_conv_CO2_ureo = COD_conv[12];
@@ -434,7 +432,7 @@ static void rates_core(double t, const double *y_in, int ny, SEXP parms, const d
   double sum_rut = std::accumulate(rut.begin(), rut.end(), 0.0);
   double sum_rut_VFA = sum_rut - sum_rut_H2;
   // Catabolic part of methanogen VFA uptake (COD to CH4): the yield fraction goes to biomass
-  const double *yield = V(51);
+  const double *yield = V(50);
   double sum_catmeth = 0.0;
   for(int i = 0; i < n_meth; ++i) {
     int idx = (int) i_meth[i];
@@ -480,20 +478,20 @@ static void rates_core(double t, const double *y_in, int ny, SEXP parms, const d
   double CO2_ferm_meth_sr = CO2_ferm + CO2_meth + CO2_sr;
 
   // Microbial biomass in fresh slurry, from interpolation table (columns in order of microbial groups)
-  SEXP xaf_tab = P(63);
+  SEXP xaf_tab = P(62);
   std::vector<double> xa_fresh(n_mic);
   for (int i = 0; i < n_mic; ++i) xa_fresh[i] = interpTab(xaf_tab, time_sum, i);
   double sum_xa_fresh = std::accumulate(xa_fresh.begin(), xa_fresh.end(), 0.0);
   double sum_decay = 0.0;
   for (int i = 0; i < n_mic; ++i) sum_decay += decay_rate[i] * xa[i];
 
-  double rain = D(52);
+  double rain = D(51);
   // Evaporation fades out as storage empties (see f_empty above), so slurry mass cannot become negative
-  double evap = D(53) * f_empty;
+  double evap = D(52) * f_empty;
   // N2O emission (area * EF_N2O, g N/d) fades out as storage empties like the other surface fluxes, and is limited by TAN
   // (half rate at 1 g TAN in storage), so it cannot take N from an empty storage and make TAN negative
   double TAN_pos = std::max(TAN, 0.0);
-  double N2O_emis_rate = D(54) * f_empty * TAN_pos / (TAN_pos + 1.0);
+  double N2O_emis_rate = D(53) * f_empty * TAN_pos / (TAN_pos + 1.0);
 
   // Mass balance diagnostics: element consumed - element produced by each process (g/d)
   // Positive = element destroyed by process stoichiometry, negative = created
@@ -587,7 +585,7 @@ static void rates_core(double t, const double *y_in, int ny, SEXP parms, const d
   derivatives[n_mic+41] = slurry_prod_rate * (conc_fresh_TAN + conc_fresh_urea);
   // H2 pool (g COD): H2 from fermentation, uptake by hydrogenotrophic methanogens (0 without H2 consumers),
   // and loss to the gas phase above saturation (H2_sat, g COD/kg; first order with k_H2_emis, 1/d)
-  double H2_emis_rate = H2_split ? D(68) * std::max(0.0, H2_pool - D(67) * slurry_mass) : 0.0;
+  double H2_emis_rate = H2_split ? D(67) * std::max(0.0, H2_pool - D(66) * slurry_mass) : 0.0;
   derivatives[n_mic+42] = H2_ferm - sum_rut_H2 - H2_emis_rate;
   // Cumulative H2 emission (g COD)
   derivatives[n_mic+43] = H2_emis_rate;
@@ -633,7 +631,7 @@ List rates_cpp(double t, NumericVector y_in, List parms) {
   if (y_in.size() != nn) stop("Length of y (%d) does not match number of state variables (%d)", (int) y_in.size(), nn);
   NumericVector derivatives(nn), out(n_out);
   rates_core(t, y_in.begin(), nn, parms, p_idx.begin(), derivatives.begin(), out.begin());
-  SEXP out_names = VECTOR_ELT(parms, (R_xlen_t)p_idx[64]);
+  SEXP out_names = VECTOR_ELT(parms, (R_xlen_t)p_idx[63]);
   if (Rf_length(out_names) == n_out) out.attr("names") = out_names;
   return List::create(derivatives, out);
 }

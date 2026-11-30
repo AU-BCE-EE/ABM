@@ -182,6 +182,14 @@ abm <- function(
     warning('Parameter(s) given more than once: ', paste(dup, collapse = ', '), '. Only the first one is used.')
   }
 
+  # Inhibition parameters of ABM < 2.0.46 are no longer used (Weibull form with c0 and IC50, see ?abm)
+  old_inhib <- intersect(names(pars), c('ki_NH3_min', 'ki_NH3_max', 'ki_NH4_min', 'ki_NH4_max', 'ki_HAC', 'ki_H2S_slope',
+                                        'ki_H2S_int', 'ki_H2S_min', 'IC50_low'))
+  if (length(old_inhib) > 0) {
+    stop('Old inhibition parameter(s) ', paste(old_inhib, collapse = ', '), ' given. Use ki_<X>_c0 and ki_<X>_IC50 ',
+         '(X = NH3, NH4, HAC, H2S), e.g. ki_NH4_IC50 = (ki_NH4_min + ki_NH4_max) / 2.')
+  }
+
   # H2 loss to the gas phase (only with a separate H2 pool): above H2_sat (g COD/kg; default = solubility at 1 atm H2,
   # ~0.78 mmol/L at 20 deg. C = 0.0125 g COD/kg) the excess is emitted with first order rate k_H2_emis (1/d)
   if (is.null(pars$H2_sat)) pars$H2_sat <- 0.0125

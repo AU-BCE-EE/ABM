@@ -2,8 +2,8 @@
 # By doing so we can access parms in rates_cpp by indices, which is faster than by names
 # Note: rates_cpp() uses positions in this vector, so only add new elements at the end!
 rates_pars_names <- c('slurry_prod_rate','t_run','n_mic','temp_standard', 'A', 'E', 'scale', 'R', 'alpha_opt_scale_type', 'alpha_opt_scale_CP',
-  'T_opt','T_min','T_max','qhat_opt','decay_rate','g_NH4','pH_inhib_overrule','pH_floor','pH_LL','pH_UL','ki_NH3_min',
-  'ki_NH3_max','ki_NH4_min','ki_NH4_max','ki_HAC','ki_H2S_slope','ki_H2S_int','ki_H2S_min','IC50_low','area','floor_area',
+  'T_opt','T_min','T_max','qhat_opt','decay_rate','g_NH4','pH_inhib_overrule','pH_floor','pH_LL','pH_UL','ki_NH3_c0',
+  'ki_NH3_IC50','ki_NH4_c0','ki_NH4_IC50','ki_HAC_c0','ki_HAC_IC50','ki_H2S_c0','ki_H2S_IC50','ki_n','area','floor_area',
   'resp','kl','i_meth','i_sr', 'ks_coefficient','ks_SO4','km_urea','conc_fresh', 'carb','pro','lip','ace', 'hyd', 'ace_sr', 'hyd_sr',
   'carb_resp', 'pro_resp', 'lip_resp','COD_conv','xa_fresh','yield', 'rain', 'evap', 'N2O_emis_rate', 'OM','OM_resp','t_min_graze','t_max_graze','slurry_graze_reduc',
   'temp_C_tab', 'pH_tab', 'conc_fresh_tab', 'xa_fresh_tab', 'out_names', 'mol_COD', 'sub_H2', 'H2_sat', 'k_H2_emis',
@@ -36,6 +36,13 @@ prepRatesPars <- function(pars) {
     if (is.numeric(pars[[i]]) && !is.double(pars[[i]])) {
       storage.mode(pars[[i]]) <- 'double'
     }
+  }
+
+  # Weibull exponents of the inhibition functions: rates_cpp() reads them by position (NH3, NH4, HAC, H2S)
+  ki_n_nms <- c('NH3', 'NH4', 'HAC', 'H2S')
+  if (!is.null(pars$ki_n)) {
+    if (!all(ki_n_nms %in% names(pars$ki_n))) stop('ki_n needs the elements ', paste(ki_n_nms, collapse = ', '))
+    pars$ki_n <- pars$ki_n[ki_n_nms]
   }
 
   pars$p_idx <- pars_indices(pars)

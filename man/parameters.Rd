@@ -45,7 +45,7 @@
   The values in \code{man_pars2.0} are also derived from the measurements Dalby et al. (2023b) but are not presented in that paper. 
   The \code{grp_pars2.0} set contains methanogen substrate uptake rates (qhat_opt), 
   which come from fitting to multiple full scale datasets from pig farms. This data is not yet published.
-  The \code{grp_pars2.0} also contains inhibition kinetics, which is described Astals et al. (2018) for NH3 and NH4. Upper inhibition threshold for NH4 (ki_NH4_max) has been changed compared to Astals et al. (2018) by fitting to multiple full scale datasets from pig farms. H2S inhibition constants are derived from data in O'Flaherty et al. (1998). 
+  The \code{grp_pars2.0} also contains inhibition kinetics, which is described Astals et al. (2018) for NH3 and NH4. The NH4 inhibition (ki_NH4_IC50) has been changed compared to Astals et al. (2018) by fitting to multiple full scale datasets from pig farms. H2S inhibition constants are derived from data in O'Flaherty et al. (1998). All inhibition functions have the same (Weibull) form, see \code{\link{abm}}; the earlier NH3 and NH4 parameters were converted exactly, the HAC and H2S parameters approximately (2026-11-30). 
   
   
 }

@@ -21,6 +21,12 @@ using namespace Rcpp;
 // (parameters are accessed by position through p_idx, see pars_indices.R).
 // Time-variable inputs are interpolated here from tables made by makeInterpTab().
 
+// Inhibition factor (Weibull dose-response): 1 up to c0, 0.5 at IC50, n sets the steepness
+static inline double weibull_inhib(double c, double c0, double IC50, double n) {
+  if (c <= c0) return 1.0;
+  return std::exp(-0.6931471805599453 * std::pow((c - c0) / (IC50 - c0), n));
+}
+
 // Interpolation equivalent to stats::approxfun(x, y, method, rule = 2, f = 0)
 // method 0 = linear, 1 = constant (f = 0, i.e., value of left knot)
 // x must be sorted and without duplicates (ensured by makeInterpTab())
@@ -204,15 +210,17 @@ static void rates_core(double t, const double *y_in, int ny, SEXP parms, const d
   double pH_floor = D(17);
   const double *pH_LL = V(18);
   const double *pH_UL = V(19);
-  const double *ki_NH3_min = V(20);
-  const double *ki_NH3_max = V(21);
-  const double *ki_NH4_min = V(22);
-  const double *ki_NH4_max = V(23);
-  const double *ki_HAC = V(24);
-  const double *ki_H2S_slope = V(25);
-  const double *ki_H2S_int = V(26);
-  const double *ki_H2S_min = V(27);
-  // V(28) = IC50_low: no longer used (IC50 is continuous at pH 6.8), slot kept so indices stay fixed
+  // Inhibition: threshold c0 and IC50 per group (g/kg; free NH3-N, NH4+-N, free acetic acid, free H2S-S)
+  const double *ki_NH3_c0 = V(20);
+  const double *ki_NH3_IC50 = V(21);
+  const double *ki_NH4_c0 = V(22);
+  const double *ki_NH4_IC50 = V(23);
+  const double *ki_HAC_c0 = V(24);
+  const double *ki_HAC_IC50 = V(25);
+  const double *ki_H2S_c0 = V(26);
+  const double *ki_H2S_IC50 = V(27);
+  // Weibull exponents, order NH3, NH4, HAC, H2S (ensured by prepRatesPars())
+  const double *ki_n = V(28);
   double area = D(29);
   double floor_area = D(30);
   bool resp = Rf_asLogical(P(31));
@@ -248,31 +256,13 @@ static void rates_core(double t, const double *y_in, int ny, SEXP parms, const d
     double NH3_conc = NH3_frac * TAN / slurry_mass;
     double NH4_conc = (1 - NH3_frac) * TAN / slurry_mass;
     double HAC_conc = HAC_frac * VFA / slurry_mass;
-    double x = H2S_frac * sulfide / slurry_mass;
+    double H2S_conc = H2S_frac * sulfide / slurry_mass;
 
     for (int i = 0; i < n_mic; ++i) {
-      // NH3 inhibition
-      NH3_inhib[i] = (NH3_conc <= ki_NH3_min[i]) ? 1.0 :
-      exp(-2.77259 * pow((NH3_conc - ki_NH3_min[i]) / (ki_NH3_max[i] - ki_NH3_min[i]), 2));
-
-      // NH4 inhibition
-      NH4_inhib[i] = (NH4_conc <= ki_NH4_min[i]) ? 1.0 :
-        exp(-2.77259 * pow((NH4_conc - ki_NH4_min[i]) / (ki_NH4_max[i] - ki_NH4_min[i]), 2));
-
-      // HAC inhibition
-      HAC_inhib[i] = (HAC_conc >= 0.05) ?
-      ((2 - ki_HAC[i] / (ki_HAC[i] + 0.05)) * ki_HAC[i] / (ki_HAC[i] + HAC_conc)) :
-        1.0;
-
-      // H2S inhibition
-      // Linear in free H2S (x, g/kg): 1 at x = H2S_frac * ki_H2S_min, 0.5 at x = IC50
-      // IC50 is held at its pH 6.8 value below pH 6.8 (continuous in pH)
-      double IC50 = ki_H2S_slope[i] * std::max(pH, 6.8) + ki_H2S_int[i];
-      double a = -0.5 / (IC50 - (H2S_frac * ki_H2S_min[i]));
-      double b = 1 - a * H2S_frac * ki_H2S_min[i];
-
-      H2S_inhib[i] = a * x + b;
-      H2S_inhib[i] = std::max(0.0, std::min(1.0, H2S_inhib[i]));  // Clamp between 0 and 1
+      NH3_inhib[i] = weibull_inhib(NH3_conc, ki_NH3_c0[i], ki_NH3_IC50[i], ki_n[0]);
+      NH4_inhib[i] = weibull_inhib(NH4_conc, ki_NH4_c0[i], ki_NH4_IC50[i], ki_n[1]);
+      HAC_inhib[i] = weibull_inhib(HAC_conc, ki_HAC_c0[i], ki_HAC_IC50[i], ki_n[2]);
+      H2S_inhib[i] = weibull_inhib(H2S_conc, ki_H2S_c0[i], ki_H2S_IC50[i], ki_n[3]);
 
       // Compute cumulative inhibition
       cum_inhib[i] = HAC_inhib[i] * NH3_inhib[i] * NH4_inhib[i] * H2S_inhib[i];

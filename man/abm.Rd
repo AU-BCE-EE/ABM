@@ -132,13 +132,11 @@ abm(days = 365,
    \code{T_max}, Maximum vaible growth temperature of microbial groups (K);
    \code{T_tail}, Optional (default -Inf, no tail) temperature where a low-temperature tail leaves the cardinal temperature model (CTM): between 0 deg C and \code{T_tail}, qhat = CTM(\code{T_tail}) * (Q^((T - T_tail)/10) - Q^((T0 - T_tail)/10)) / (1 - Q^((T0 - T_tail)/10)) with Q = \code{tail_Q10} and T0 = 0 deg C, i.e. activity declines from the CTM at \code{T_tail} to zero at 0 deg C instead of reaching zero at \code{T_min} (requires \code{T_min < T_tail < T_opt}; K or deg C);
    \code{tail_Q10}, Optional (default 3) shape of the low-temperature tail (see \code{T_tail}): larger values give a more convex tail, values close to 1 a linear tail;
-   \code{ki_NH3_min}, NH3 concentration at which NH3 inhibition starts (g TAN-nitrogen/kg);
-   \code{ki_NH3_max}, NH3 concentration wher microbial groups are 100 percent inhibited (g TAN-nitrogen/kg);
-   \code{ki_NH4_min}, NH4 concentration at which NH3 inhibition starts (g TAN-nitrogen/kg);
-   \code{ki_NH4_max}, NH4 concentration wher microbial groups are 100 percent inhibited (g TAN-nitrogen/kg);
-   \code{ki_H2S_slope}, inhibition parameter1 for calculating H2S inhibition factor (g H2S-sulfur/(kg pr pH unit));
-   \code{ki_H2S_int}, inhibition parameter2 for calculating H2S inhibition factor (g H2S-sulfur/kg);
-   \code{ki_H2S_min}, inhibition parameter3 for calculating H2S inhibition factor (g H2S-sulfur/kg);
+   \code{ki_NH3_c0}, \code{ki_NH3_IC50}, free NH3 concentration where inhibition starts and where it is 50 percent (g NH3-N/kg);
+   \code{ki_NH4_c0}, \code{ki_NH4_IC50}, the same for NH4+ (g NH4-N/kg);
+   \code{ki_HAC_c0}, \code{ki_HAC_IC50}, the same for free (undissociated) acetic acid (g/kg);
+   \code{ki_H2S_c0}, \code{ki_H2S_IC50}, the same for free H2S (g H2S-S/kg).
+   Each inhibition factor is 1 for c <= c0 and exp(-ln(2) ((c - c0)/(IC50 - c0))^n) above c0 (Weibull form), with the exponent n from \code{ki_n} in \code{mic_pars}. The product of the four factors multiplies the substrate uptake rate;
 
    Each of these elements is a vector with a named element for each group.
    Two keywords can be used as element names: \code{default} gives the value for all groups that do not have their own value
@@ -151,7 +149,8 @@ abm(days = 365,
     List of other microbial parameters. The default and alternative parameter values are detailed in \code{\link{parameters}}.
     Elements are:
     \code{ks_SO4}, Half sulfate saturation constant for sulfate reducers (g sulfate-sulfur/kg);
-    \code{km_urea}, half urea-N saturation constant for Michaelis-Menten urea hydrolysis (g urea-N/kg).
+    \code{km_urea}, half urea-N saturation constant for Michaelis-Menten urea hydrolysis (g urea-N/kg);
+    \code{ki_n}, exponents n of the inhibition functions, named vector with elements \code{NH3}, \code{NH4}, \code{HAC}, \code{H2S} (default 2, 2, 0.65, 2; see \code{grp_pars}).
 }
   \item{chem_pars}{
     List of other chemical parameters. 

@@ -52,10 +52,10 @@ For a more incremental introduction to the function, see the following sections.
 First we will start with a demonstration using the default input parameters, which reflect manure production in a pig-house with 1000 grower-finisher pigs. In-house slurry pits are 0.6 m deep and the slurry is flushed out of the pig-house every 6 weeks, leaving 5 cm of residual slurry inside the in-house slurry pits. The slurry temperature is 20&degC. The amount of degradable VS content of raw pig manure is set to 75 gCOD/kg manure (feces + urine). 
 
 To predict in-house manure methane emission we can make the following call, specifying that we want to run the model for 365 days.
-We start using parameter sets (v1.0) from Dalby et al. 2023, where substrate input is degradable VS.
+We start using the pig parameter sets of v4.0 with degradable VS as substrate input (`_VS_`, as in Dalby et al. 2023).
 
 ```{r}
-out0 <- abm(days = 365, man_pars = man_pars1.0, grp_pars = grp_pars1.0)
+out0 <- abm(days = 365, man_pars = man_pars_VS_pig4.0, grp_pars = grp_pars_VS_pig4.0)
 ```
 
 Lets take a look at the output of microbial groups methanogens m0, m1, m2 and sulfate reducer group sr1.
@@ -100,7 +100,7 @@ First, while we could extract the rows of effluent data from `out0` by finding t
 
 
 ```{r}
-out0e <- abm(days = 365, man_pars = man_pars1.0, grp_pars = grp_pars1.0, value = 'eff')
+out0e <- abm(days = 365, man_pars = man_pars_VS_pig4.0, grp_pars = grp_pars_VS_pig4.0, value = 'eff')
 ```
 
 With `add_pars` we can change the default input parameters. 
@@ -129,7 +129,7 @@ plot(temp_dat$time, temp_dat$temp_C, ylab = 'Temperature (deg C)',
 We need to adjust dimensions of outside slurry storage (height = 4 m, surface area = 1000), which we can do with `add_pars`.
 
 ```{r}
-out1 <- abm(365, man_pars = man_pars1.0, grp_pars = grp_pars1.0, 
+out1 <- abm(365, man_pars = man_pars_VS_pig4.0, grp_pars = grp_pars_VS_pig4.0, 
             add_pars = list(storage_depth = 4, area = 1000, floor_area = 0, 
                             slurry_mass = slurry_mass_dat, temp_C = temp_dat, 
                             conc_fresh.VSd = VSd_fresh, conc_fresh.urea = 0,
@@ -160,7 +160,7 @@ Because we would ideally like a stabilization period, we can run the model for t
 Furthermore, we can also focus on total emission in the last year (`value = "summ"`).
 
 ```{r, warning = F}
-out1a <- abm(365, man_pars = man_pars1.0, grp_pars = grp_pars1.0, 
+out1a <- abm(365, man_pars = man_pars_VS_pig4.0, grp_pars = grp_pars_VS_pig4.0, 
              add_pars = list(storage_depth = 4, area = 1000, 
                              floor_area = 0, slurry_mass = slurry_mass_dat, 
                              temp_C = temp_dat, conc_fresh.VSd = VSd_fresh, 
@@ -177,7 +177,7 @@ Slurry pH indirectly affects methane by increasing the concentration of toxic H~
 
 
 ```{r, warning = F}
-out1b <- abm(365, man_pars = man_pars1.0, grp_pars = grp_pars1.0, 
+out1b <- abm(365, man_pars = man_pars_VS_pig4.0, grp_pars = grp_pars_VS_pig4.0, 
              add_pars = list(storage_depth = 4, area = 1000, 
                              floor_area = 0, slurry_mass = slurry_mass_dat, 
                              temp_C = temp_dat, conc_fresh.VSd = VSd_fresh, 
@@ -206,13 +206,13 @@ args(abm)
 ```
 
 Here it is also seen what parameter sets are used.
-Currently v1.0 and v2.0 are available and the default parameter set is v2.0. 
+The default parameter set is v4.0 (pig slurry; cattle and digestate sets are also available). Sets v1.0 to v3.0 are kept as records but use earlier inhibition functions and do not run with ABM >= 2.0.46. 
 Simply display parameter objects to check values.
 Microbial parameters are in `grp_pars` and `mic_pars`.
 
 ```{r}
-grp_pars2.0
-mic_pars2.0
+grp_pars_pig4.0
+mic_pars4.0
 ```
 
 Parameters are grouped to make changes easier (and to prevent input mistakes) and to limit the number of parameter names that are needed.
@@ -277,7 +277,7 @@ To change `VFA_concentration` in fresh manure, use `conc_fresh.VFA`, for example
 All the other values from the default parameter set would be used.
 
 ```{r}
-man_pars2.0
+man_pars_pig4.0
 ```
 
 ```{r, fig.height=4, fig.width=6}
@@ -326,7 +326,7 @@ xa_fresh <- data.frame(time = c(0, 100, 101, 365), m0 = c(2, 0.0628, 0.0628, 0.0
                        m1 = c(0.0628, 1, 2, 0.01), m2 = c(0.0628, 0.01, 0.01, 0.1), 
                        sr1 = c(0.0628, 1, 2, 0.01))
 
-out2g <- abm(365, man_pars = man_pars, add_pars = list(xa_fresh = xa_fresh))
+out2g <- abm(365, man_pars = man_pars, add_pars = list(xa_fresh = xa_fresh, grps = c('m0', 'm1', 'm2', 'sr1')))
 
 plot(CH4_emis_rate ~ time, data = out2a, type = 'l', xlab = 'Time (d)', 
      ylab = 'CH4 emis rate (g/day)', ylim = c(0, 30000))

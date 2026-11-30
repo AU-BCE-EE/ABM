@@ -20,12 +20,12 @@ abm <- function(
                   resid_enrich = c(OM = 0.9, mic = 0.9),
                   graze = c(start = 'May', duration = 0, hours_day = 0),
                   scale = c(ks_coefficient = 1, qhat_opt = 1, xa_fresh = 1, yield = 1, alpha_opt = 1)),
-  man_pars = ABM::man_pars2.0,
+  man_pars = ABM::man_pars_pig4.0,
   init_pars = list(conc_init = man_pars$conc_fresh),
-  grp_pars = ABM::grp_pars2.0,
-  mic_pars = ABM::mic_pars2.0,
+  grp_pars = ABM::grp_pars_pig4.0,
+  mic_pars = ABM::mic_pars4.0,
   chem_pars = ABM::chem_pars2.0,
-  arrh_pars = ABM::arrh_pars2.0,
+  arrh_pars = ABM::arrh_pars_pig4.0,
   anim_pars = NULL,
   resp = TRUE,
   pH_inhib_overrule = FALSE, 
@@ -182,12 +182,13 @@ abm <- function(
     warning('Parameter(s) given more than once: ', paste(dup, collapse = ', '), '. Only the first one is used.')
   }
 
-  # Inhibition parameters of ABM < 2.0.46 are no longer used (Weibull form with c0 and IC50, see ?abm)
+  # Inhibition parameters of ABM < 2.0.46 (parameter sets 1.0-3.0) are no longer used (Weibull form with c0 and IC50, see ?abm)
   old_inhib <- intersect(names(pars), c('ki_NH3_min', 'ki_NH3_max', 'ki_NH4_min', 'ki_NH4_max', 'ki_HAC', 'ki_H2S_slope',
                                         'ki_H2S_int', 'ki_H2S_min', 'IC50_low'))
   if (length(old_inhib) > 0) {
-    stop('Old inhibition parameter(s) ', paste(old_inhib, collapse = ', '), ' given. Use ki_<X>_c0 and ki_<X>_IC50 ',
-         '(X = NH3, NH4, HAC, H2S), e.g. ki_NH4_IC50 = (ki_NH4_min + ki_NH4_max) / 2.')
+    stop('Old inhibition parameter(s) ', paste(old_inhib, collapse = ', '), ' given (parameter sets 1.0-3.0). Use parameter ',
+         'set 4.0 (e.g. grp_pars_pig4.0 and mic_pars4.0), or ki_<X>_c0 and ki_<X>_IC50 (X = NH3, NH4, HAC, H2S), ',
+         'e.g. ki_NH4_IC50 = (ki_NH4_min + ki_NH4_max) / 2.')
   }
 
   # H2 loss to the gas phase (only with a separate H2 pool): above H2_sat (g COD/kg; default = solubility at 1 atm H2,

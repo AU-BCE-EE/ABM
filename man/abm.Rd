@@ -31,12 +31,12 @@ abm(days = 365,
                     graze = c(start = 'May', duration = 0, hours_day = 0),
                     scale = c(ks_coefficient = 1, qhat_opt = 1, 
                               xa_fresh = 1, yield = 1, alpha_opt = 1)),
-    man_pars = ABM::man_pars2.0,
+    man_pars = ABM::man_pars_pig4.0,
     init_pars = list(conc_init = man_pars$conc_fresh),
-    grp_pars = ABM::grp_pars2.0,
-    mic_pars = ABM::mic_pars2.0,
+    grp_pars = ABM::grp_pars_pig4.0,
+    mic_pars = ABM::mic_pars4.0,
     chem_pars = ABM::chem_pars2.0,
-    arrh_pars = ABM::arrh_pars2.0,
+    arrh_pars = ABM::arrh_pars_pig4.0,
     anim_pars = NULL,
     resp = TRUE,
     pH_inhib_overrule = FALSE,
@@ -150,7 +150,7 @@ abm(days = 365,
     Elements are:
     \code{ks_SO4}, Half sulfate saturation constant for sulfate reducers (g sulfate-sulfur/kg);
     \code{km_urea}, half urea-N saturation constant for Michaelis-Menten urea hydrolysis (g urea-N/kg);
-    \code{ki_n}, exponents n of the inhibition functions, named vector with elements \code{NH3}, \code{NH4}, \code{HAC}, \code{H2S} (default 2, 2, 0.65, 2; see \code{grp_pars}).
+    \code{ki_n}, exponents n of the inhibition functions, named vector with elements \code{NH3}, \code{NH4}, \code{HAC}, \code{H2S} (2, 2, 0.65, 2 in \code{mic_pars4.0}; see \code{grp_pars}).
 }
   \item{chem_pars}{
     List of other chemical parameters. 
@@ -245,7 +245,7 @@ abm(days = 365,
     See vignette. Suggested temperature sets for outside slurry storage are provided in \code{\link{temperatures}}.
 }
   \item{anim_pars}{
-    Optional complete parameter set for an animal category (e.g., \code{pig_pars3.0} or \code{cattle_pars3.0}), used instead of \code{grp_pars}, \code{arrh_pars}, and \code{man_pars}.
+    Optional complete parameter set for an animal category (e.g., \code{pig_pars4.0} or \code{cattle_pars4.0}), used instead of \code{grp_pars}, \code{arrh_pars}, and \code{man_pars}.
 }
   \item{rates_calc}{
     Type of emission rate output. 

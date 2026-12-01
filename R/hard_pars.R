@@ -33,24 +33,26 @@ hard_pars <- function(pars){
                     pro = 133.6,     # C4H6.1O1.2N
                     lip = 2320,      # C51H98O6
                     OM = 547.68)     # C15.89H26.3O9.2N (VSd)
-  # Fermentation without cell synthesis, from predFerm(<substrate>, acefrac = 2/3, fs = 0):
-  # 2/3 of substrate COD goes to acetate and 1/3 to H2 for all substrates
-  # With d = e- eq per mol substrate (= mol_COD / 8): acetate = d / 12, H2 = d / 6, CO2 = C - 2 * acetate
-  pars$carb <- c(C6H10O5 = -1, C51H98O6 = 0, C4H6.1O1.2N = 0,
-                 NH3 = 0, H2O = -3, C5H7O2N = 0,
-                 C2H4O2 = 2, H2 = 4, CO2 = 2)
-  # d = 16.7
-  pars$pro <- c(C6H10O5 = 0, C51H98O6 = 0, C4H6.1O1.2N = -1,
-                NH3 = 1, H2O = -24.1 / 6, C5H7O2N = 0,
-                C2H4O2 = 16.7 / 12, H2 = 16.7 / 6, CO2 = 4 - 16.7 / 6)
-  # d = 290
-  pars$lip <- c(C6H10O5 = 0, C51H98O6 = -1, C4H6.1O1.2N = 0,
-                NH3 = 0, H2O = -286 / 6, C5H7O2N = 0,
-                C2H4O2 = 290 / 12, H2 = 290 / 6, CO2 = 51 - 290 / 6)
-  # VSd (C15.89H26.3O9.2N), d = 68.46
-  pars$OM <- c(C6H10O5 = 0, C51H98O6 = 0, C4H6.1O1.2N = 0,
-               NH3 = 1, H2O = -11.17, C5H7O2N = 0,
-               C2H4O2 = 5.705, H2 = 11.41, CO2 = 4.48)
+  # Fermentation without cell synthesis, as predFerm(<substrate>, acefrac, fs = 0):
+  # the fraction acefrac of the substrate COD goes to acetate and 1 - acefrac to H2, for all substrates
+  # (parameter acefrac, default 2/3 set in abm(); 2/3 = the earlier fixed stoichiometry, the maximum-H2 case)
+  # With d = e- eq per mol substrate (= mol_COD / 8): acetate = acefrac * d / 8, H2 = (1 - acefrac) * d / 2,
+  # CO2 = C - 2 * acetate, H2O from the O balance (O in substrate + H2O = O in acetate and CO2), NH3 = N
+  # Substrate formulas: carb C6H10O5 (d = 24), pro C4H6.1O1.2N (d = 16.7), lip C51H98O6 (d = 290),
+  # VSd C15.89H26.3O9.2N (d = 68.46)
+  acefrac <- if (is.null(pars$acefrac)) 2/3 else pars$acefrac
+  if (length(acefrac) != 1 || !is.finite(acefrac) || acefrac <= 0 || acefrac > 1) stop('acefrac must be a single value > 0 and <= 1, not ', paste(acefrac, collapse = ', '))
+  ferm_stoich <- function(sub, d, C, O, N) {
+    ace <- acefrac * d / 8
+    co2 <- C - 2 * ace
+    c(C6H10O5 = -(sub == 'carb'), C51H98O6 = -(sub == 'lip'), C4H6.1O1.2N = -(sub == 'pro'),
+      NH3 = N, H2O = -(2 * ace + 2 * co2 - O), C5H7O2N = 0,
+      C2H4O2 = ace, H2 = (1 - acefrac) * d / 2, CO2 = co2)
+  }
+  pars$carb <- ferm_stoich('carb', 24, 6, 5, 0)
+  pars$pro <- ferm_stoich('pro', 16.7, 4, 1.2, 1)
+  pars$lip <- ferm_stoich('lip', 290, 51, 6, 0)
+  pars$OM <- ferm_stoich('OM', 68.46, 15.89, 9.2, 1)
   # Old cell synthesis versions (not used):
   #pars$carb <- c(C6H10O5 = -1, C51H98O2 = 0, C4H6.1O1.2N = 0, 
   #               NH3 = -0.1400892, H2O = -2.3396911, C5H7O2N = 0.1400892,

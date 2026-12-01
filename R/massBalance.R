@@ -75,7 +75,9 @@ massBalance <- function(dat, pars) {
     N = list(stored = el$N,
              load = d0(dat$N_load_cum),
              removed = d0(dat$N_eff_cum),
-             emitted = d0(dat$NH3_emis_cum) + d0(dat$N2O_emis_cum),
+             # floor NH3 not taken from the pit (NH3_floor_pit = FALSE) is not part of the pit N balance
+             emitted = d0(dat$NH3_emis_cum) + d0(dat$N2O_emis_cum) -
+                       (if ('NH3_emis_floor_ext_cum' %in% names(dat)) d0(dat$NH3_emis_floor_ext_cum) else 0),
              gap = gapSum('N'))
   )
 

@@ -195,6 +195,18 @@ abm <- function(
   # ~0.78 mmol/L at 20 deg. C = 0.0125 g COD/kg) the excess is emitted with first order rate k_H2_emis (1/d)
   if (is.null(pars$H2_sat)) pars$H2_sat <- 0.0125
   if (is.null(pars$k_H2_emis)) pars$k_H2_emis <- 10
+  # Fermentation: fraction of the fermented COD that goes to acetate, the rest to H2 (stoichiometry in hard_pars());
+  # default 2/3 (maximum-H2 case, the earlier fixed value). Lower H2 shares (acefrac > 2/3) represent e.g. propionate
+  # and butyrate formation and H2 partial pressure limitation, lumped into the acetate (VFA) pool
+  if (is.null(pars$acefrac)) pars$acefrac <- 2/3
+  # NH3 emission from the pit surface: pH at the surface = pH_surf if given (not NA), otherwise bulk slurry pH +
+  # pH_surf_offset (default: bulk pH). Only used for the pit NH3 emission (inhibition uses the bulk pH)
+  if (is.null(pars$pH_surf)) pars$pH_surf <- NA_real_
+  if (is.null(pars$pH_surf_offset)) pars$pH_surf_offset <- 0
+  # NH3 emission from the floor (floor_area, pH_floor, kl NH3_floor): if NH3_floor_pit = FALSE (default) it is not
+  # removed from the pit slurry (conc_fresh is the slurry entering the pit, after losses on the floor), it is reported
+  # in NH3_emis_cum and kept as external loss in NH3_emis_floor_ext_cum (N balance); TRUE = removed from pit TAN (< 2.0.47)
+  if (is.null(pars$NH3_floor_pit)) pars$NH3_floor_pit <- FALSE
 
   # if variable conc fresh, we need to modify the conc_init a little
   if (is.data.frame(pars$conc_fresh) & (length(pars$conc_init) == length(pars$conc_fresh))) {
@@ -461,7 +473,9 @@ abm <- function(
          # H2 pool (g COD), only used if a microbial group has sub_H2 = 1 (not in conc_fresh, 0 unless given in conc_init)
          H2 = slurry_mass_init * if ('H2' %in% names(pars$conc_init)) pars$conc_init[['H2']] else 0,
          # Cumulative H2 emission (g COD), loss of H2 above saturation (H2_sat, k_H2_emis)
-         H2_emis_cum = 0)
+         H2_emis_cum = 0,
+         # Cumulative floor NH3 emission not taken from the pit slurry (NH3_floor_pit = FALSE), external loss in the N balance
+         NH3_emis_floor_ext_cum = 0)
 
   if (!is.null(starting)) {
     start.vars <- c('slurry_mass', 'xa_dead', 'iNDF', 'ash', 'RFd', 'VSd', 'starch', 'CPs', 'CPf', 'Cfat', 'VFA', 'urea', 'TAN', 'sulfate', 'sulfide')

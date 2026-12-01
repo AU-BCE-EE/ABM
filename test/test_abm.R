@@ -491,8 +491,11 @@ add_test('wash_enrichment_mic_wash', function() {
 add_test('stoichiometry_balanced', function() {
   # Fermentation and respiration reactions in hard_pars() must be balanced for C, H, O, N, and COD,
   # with substrate COD equal to mol_COD (used in rates_cpp() to convert g COD to mol)
-  p <- ABM:::hard_pars(list(pH_LL = c(a = 1), graze_int = 0, graze = c(hours_day = 0), kl = c(NH3 = 1),
-                            EF_NH3 = 1, area = 1, EF_N2O = 0))
+  # acefrac: NULL = default 2/3 (as when abm() gets no acefrac), and other values of the parameter
+  for (af in list(NULL, 0.5, 0.8, 1)) {
+  p <- ABM:::hard_pars(c(list(pH_LL = c(a = 1), graze_int = 0, graze = c(hours_day = 0), kl = c(NH3 = 1),
+                              EF_NH3 = 1, area = 1, EF_N2O = 0), if (!is.null(af)) list(acefrac = af)))
+  af_exp <- if (is.null(af)) 2/3 else af
   atoms <- function(f) {
     m <- regmatches(f, gregexpr('[A-Z][a-z]?[0-9.]*', f))[[1]]
     out <- c(C = 0, H = 0, O = 0, N = 0)
@@ -522,12 +525,13 @@ add_test('stoichiometry_balanced', function() {
       check(all(abs(el) < tol * max(1, atoms(sub_form[[s]]))),
             paste0(s, ' ', type, ' not balanced: ', paste(names(el), signif(el, 3), collapse = ', ')))
       check(abs(COD) < tol / 10 * p$mol_COD[[s]], paste0(s, ' ', type, ' COD not balanced (', signif(COD, 4), ' g/mol)'))
-      # Fermentation: 2/3 of COD to acetate, 1/3 to H2
+      # Fermentation: acefrac of the COD to acetate, the rest to H2
       if (type == 'ferm') {
         f_ace <- st[['C2H4O2']] * 64 / (st[['C2H4O2']] * 64 + st[['H2']] * 16)
-        check(abs(f_ace - 2/3) < 1e-9, paste0(s, ' fermentation acetate fraction of COD is ', signif(f_ace, 5), ', not 2/3'))
+        check(abs(f_ace - af_exp) < 1e-9, paste0(s, ' fermentation acetate fraction of COD is ', signif(f_ace, 5), ', not ', signif(af_exp, 5)))
       }
     }
+  }
   }
   p[c('carb', 'pro', 'lip', 'OM')]
 }, regression = FALSE)

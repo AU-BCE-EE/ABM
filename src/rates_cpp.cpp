@@ -70,7 +70,7 @@ static double pH_from_SO4_pig(double conc_SO4) {
 static void rates_dims(SEXP parms, const double *p_idx, int &nn, int &n_out) {
   int n_mic = Rf_asInteger(VECTOR_ELT(parms, (R_xlen_t)p_idx[2]));
   int n_cf = interpTabNcol(VECTOR_ELT(parms, (R_xlen_t)p_idx[61]));
-  nn = n_mic + 44;
+  nn = n_mic + 45;
   n_out = 9 + n_cf + 4 + 11 * n_mic + 1;
 }
 
@@ -239,6 +239,12 @@ static void rates_core(double t, const double *y_in, int ny, SEXP parms, const d
   double HAC_frac = 1 - (1 / (1 + std::pow(10, -log_HAC - pH)));
   double NH3_frac = 1 / (1 + std::pow(10, -log_NH3 + std::log10(g_NH4) - pH));
   double NH3_frac_floor = 1 / (1 + std::pow(10, -log_NH3 + std::log10(g_NH4) - pH_floor));
+  // pH at the pit surface for NH3 emission: pH_surf if given (not NA), otherwise bulk pH + pH_surf_offset
+  double pH_surf_fix = D(71);
+  double pH_surf = ISNAN(pH_surf_fix) ? pH + D(72) : pH_surf_fix;
+  double NH3_frac_surf = 1 / (1 + std::pow(10, -log_NH3 + std::log10(g_NH4) - pH_surf));
+  // Floor NH3 emission removed from the pit slurry TAN (TRUE, < 2.0.47) or external (FALSE, default)
+  bool NH3_floor_pit = Rf_asLogical(P(73));
   double H2S_frac = 1 - (1 / (1 + std::pow(10, -log_H2S - pH)));
 
   // Inhibition (all 0 if pH_inhib_overrule, except cum_inhib)
@@ -284,7 +290,7 @@ static void rates_core(double t, const double *y_in, int ny, SEXP parms, const d
 
   // NH3 emission rates
   double NH3_emis_rate_floor = f_empty * kl_NH3_floor * floor_area * ((NH3_frac_floor * TAN) / slurry_mass) * 1000 / H_NH3;
-  double NH3_emis_rate_pit = f_empty * kl_NH3 * area * ((NH3_frac * TAN) / slurry_mass) * 1000 / H_NH3;
+  double NH3_emis_rate_pit = f_empty * kl_NH3 * area * ((NH3_frac_surf * TAN) / slurry_mass) * 1000 / H_NH3;
 
   // H2S emission rate
   double H2S_emis_rate = f_empty * kl_H2S * area * ((H2S_frac * sulfide) / slurry_mass) * 1000;
@@ -531,7 +537,7 @@ static void rates_core(double t, const double *y_in, int ny, SEXP parms, const d
   double C_gap_urea = rut_urea / COD_conv_C_N_urea - rut_urea / COD_conv_CO2_ureo * C_CO2;
 
   // Derivatives
-  int nn = n_mic + 44;
+  int nn = n_mic + 45;
   std::fill(derivatives, derivatives + nn, 0.0);
 
   for (int i = 0; i < n_mic; i++) {
@@ -550,7 +556,7 @@ static void rates_core(double t, const double *y_in, int ny, SEXP parms, const d
   derivatives[n_mic+9] = slurry_prod_rate * conc_fresh_Cfat - alpha_Cfat * Cfat - respiration * Cfat / sub_resp;
   derivatives[n_mic+10] = alpha_xa_dead * xa_dead + VFA_ferm - sum_rut_VFA + slurry_prod_rate * conc_fresh_VFA;
   derivatives[n_mic+11] = slurry_prod_rate * conc_fresh_urea - rut_urea;
-  derivatives[n_mic+12] = slurry_prod_rate * conc_fresh_TAN + rut_urea + TAN_min_ferm + TAN_min_resp - NH3_emis_rate_pit - NH3_emis_rate_floor - N2O_emis_rate;
+  derivatives[n_mic+12] = slurry_prod_rate * conc_fresh_TAN + rut_urea + TAN_min_ferm + TAN_min_resp - NH3_emis_rate_pit - (NH3_floor_pit ? NH3_emis_rate_floor : 0.0) - N2O_emis_rate;
   derivatives[n_mic+13] = slurry_prod_rate * conc_fresh_sulfate - sum_catsr / COD_conv_S;
   derivatives[n_mic+14] = slurry_prod_rate * conc_fresh_sulfide + sum_catsr / COD_conv_S - H2S_emis_rate;
   derivatives[n_mic+15] = NH3_emis_rate_pit + NH3_emis_rate_floor;
@@ -589,6 +595,8 @@ static void rates_core(double t, const double *y_in, int ny, SEXP parms, const d
   derivatives[n_mic+42] = H2_ferm - sum_rut_H2 - H2_emis_rate;
   // Cumulative H2 emission (g COD)
   derivatives[n_mic+43] = H2_emis_rate;
+  // Floor NH3 emission not taken from the pit (external loss in the N balance)
+  derivatives[n_mic+44] = NH3_floor_pit ? 0.0 : NH3_emis_rate_floor;
 
   // Other output, as a single flat vector (much faster for deSolve to unlist() than a nested list)
   // Names are created once in R (see outNames.R) and must match the order here

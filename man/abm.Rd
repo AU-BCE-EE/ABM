@@ -100,7 +100,10 @@ abm(days = 365,
     List of manure parameters. The default and alternative parameter values are detailed in \code{\link{parameters}}.
     Elements are:
     \code{conc_fresh}, the concentration of slurry components in fresh slurry
-    \code{pH}, pH of the slurry entering the system and in the slurry in the system
+    \code{pH}, pH of the slurry entering the system and in the slurry in the system;
+    optional \code{pH_surf} (default \code{NA}), pH at the pit surface used for the NH3 emission from the pit, and \code{pH_surf_offset} (default 0), added to the slurry pH to give the surface pH when \code{pH_surf} is \code{NA} (the default surface pH is the slurry pH; inhibition always uses the slurry pH);
+    optional \code{NH3_floor_pit} (default \code{FALSE}): NH3 emission from the floor (\code{floor_area}, fixed floor pH 7, \code{kl} element \code{NH3_floor}) is included in \code{NH3_emis_cum} but not removed from the pit slurry (\code{conc_fresh} is taken as the slurry entering the pit, after losses on the floor; output \code{NH3_emis_floor_ext_cum}, an external loss in the N balance). \code{TRUE} removes it from the pit TAN (behaviour before version 2.0.47).
+    These three can also be given in \code{add_pars}.
     The \code{conc_fresh} element is a list itself, with the following elements:
     \code{sulfide} (sulfide), \code{urea} (urea), \code{sulfate} (sulfate), \code{TAN} (ammonia nitrogen), \code{starch} (starch and sugars),
     \code{VFA} (volatile fatty acids), \code{xa_dead} (dead microbial populations), \code{Cfat} (crude fat),
@@ -150,7 +153,8 @@ abm(days = 365,
     Elements are:
     \code{ks_SO4}, Half sulfate saturation constant for sulfate reducers (g sulfate-sulfur/kg);
     \code{km_urea}, half urea-N saturation constant for Michaelis-Menten urea hydrolysis (g urea-N/kg);
-    \code{ki_n}, exponents n of the inhibition functions, named vector with elements \code{NH3}, \code{NH4}, \code{HAC}, \code{H2S} (2, 2, 0.65, 2 in \code{mic_pars4.0}; see \code{grp_pars}).
+    \code{ki_n}, exponents n of the inhibition functions, named vector with elements \code{NH3}, \code{NH4}, \code{HAC}, \code{H2S} (2, 2, 0.65, 2 in \code{mic_pars4.0}; see \code{grp_pars});
+    \code{acefrac}, optional (default 2/3) fraction of the fermented COD that goes to acetate (the VFA pool), the rest goes to H2; same for all substrates (carbohydrates, protein, lipids, VSd). 2/3 is the earlier fixed stoichiometry (maximum H2); larger values (lower H2 share) lump e.g. propionate and butyrate formation into the acetate pool. Only matters with a separate H2 pool (a group with \code{sub_H2 = 1}); can also be given in \code{add_pars}. Must be > 0 and <= 1.
 }
   \item{chem_pars}{
     List of other chemical parameters. 

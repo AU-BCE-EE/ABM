@@ -15,6 +15,6 @@ outNames <- function(pars) {
     v('rut'), v('xa'), v('qhat'),
     v('qhat_opt'),
     v('cum_inhib'), v('HAC_inhib'), v('NH3_inhib'), v('NH4_inhib'), v('H2S_inhib'), v('sat_index'),
-    'VFA_supply_VFA_demand')
+    'VFA_supply_VFA_demand', 'hyd_HAC_inhib', 'hyd_X_factor', 'hyd_NH4_inhib')
 
 }

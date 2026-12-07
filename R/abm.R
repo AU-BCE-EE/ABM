@@ -199,6 +199,21 @@ abm <- function(
   # default 2/3 (maximum-H2 case, the earlier fixed value). Lower H2 shares (acefrac > 2/3) represent e.g. propionate
   # and butyrate formation and H2 partial pressure limitation, lumped into the acetate (VFA) pool
   if (is.null(pars$acefrac)) pars$acefrac <- 2/3
+  # Hydrolysis (all substrates except dead biomass and urea) can be slowed by
+  # (A) free (undissociated) acetic acid: Weibull factor with ki_hyd_HAC_c0, ki_hyd_HAC_IC50 (g/kg, as ki_HAC_*) and
+  #     exponent ki_hyd_HAC_n; default IC50 = Inf (off)
+  # (B) methanogen biomass (Contois-type proxy for the hydrolytic/fermentative community): factor X / (K_hyd_X + X),
+  #     X = methanogen biomass (g COD/kg) of all methanogens (hyd_X_sub = 0), acetoclasts only (1, sub_H2 = 0) or
+  #     hydrogenotrophs only (2, sub_H2 = 1); default K_hyd_X = 0 (off). The factor is < 1, so scale_alpha_opt must be refitted
+  if (is.null(pars$ki_hyd_HAC_c0)) pars$ki_hyd_HAC_c0 <- 0
+  if (is.null(pars$ki_hyd_HAC_IC50)) pars$ki_hyd_HAC_IC50 <- Inf
+  if (is.null(pars$ki_hyd_HAC_n)) pars$ki_hyd_HAC_n <- 1
+  if (is.null(pars$K_hyd_X)) pars$K_hyd_X <- 0
+  if (is.null(pars$hyd_X_sub)) pars$hyd_X_sub <- 0
+  # (C) ammonium (NH4+-N, g/kg): Weibull factor with ki_hyd_NH4_c0, ki_hyd_NH4_IC50, ki_hyd_NH4_n; default IC50 = Inf (off)
+  if (is.null(pars$ki_hyd_NH4_c0)) pars$ki_hyd_NH4_c0 <- 0
+  if (is.null(pars$ki_hyd_NH4_IC50)) pars$ki_hyd_NH4_IC50 <- Inf
+  if (is.null(pars$ki_hyd_NH4_n)) pars$ki_hyd_NH4_n <- 1
   # NH3 emission from the pit surface: pH at the surface = pH_surf if given (not NA), otherwise bulk slurry pH +
   # pH_surf_offset (default: bulk pH). Only used for the pit NH3 emission (inhibition uses the bulk pH)
   if (is.null(pars$pH_surf)) pars$pH_surf <- NA_real_

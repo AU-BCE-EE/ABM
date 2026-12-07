@@ -71,7 +71,7 @@ static void rates_dims(SEXP parms, const double *p_idx, int &nn, int &n_out) {
   int n_mic = Rf_asInteger(VECTOR_ELT(parms, (R_xlen_t)p_idx[2]));
   int n_cf = interpTabNcol(VECTOR_ELT(parms, (R_xlen_t)p_idx[61]));
   nn = n_mic + 45;
-  n_out = 9 + n_cf + 4 + 11 * n_mic + 1;
+  n_out = 9 + n_cf + 4 + 11 * n_mic + 1 + 3;
 }
 
 // Model: writes derivatives (length nn) and other output (length n_out, see rates_dims())
@@ -272,6 +272,37 @@ static void rates_core(double t, const double *y_in, int ny, SEXP parms, const d
       cum_inhib[i] = HAC_inhib[i] * NH3_inhib[i] * NH4_inhib[i] * H2S_inhib[i];
     }
   }
+
+  // Hydrolysis factors (substrates, not dead biomass or urea; see abm()):
+  // (A) inhibition by free acetic acid (Weibull), (B) methanogen biomass X / (K_hyd_X + X) (Contois-type proxy)
+  double hyd_HAC_inhib = 1.0;
+  {
+    double ic50_h = D(75);
+    if (std::isfinite(ic50_h)) hyd_HAC_inhib = weibull_inhib(HAC_frac * VFA / slurry_mass, D(74), ic50_h, D(76));
+  }
+  double hyd_X_factor = 1.0;
+  double K_hyd_X = D(77);
+  if (K_hyd_X > 0.0) {
+    int hyd_X_sub = (int) D(78);
+    const double *i_meth_h = V(32);
+    int n_meth_h = Rf_length(P(32));
+    const double *sub_H2_h = REAL(P(65));
+    double X = 0.0;
+    for (int i = 0; i < n_meth_h; ++i) {
+      int idx = (int) i_meth_h[i];
+      bool h2 = sub_H2_h[idx] > 0.5;
+      if (hyd_X_sub == 0 || (hyd_X_sub == 1 && !h2) || (hyd_X_sub == 2 && h2)) X += y[idx];
+    }
+    X /= slurry_mass;
+    hyd_X_factor = X / (K_hyd_X + X);
+  }
+  double hyd_NH4_inhib = 1.0;
+  {
+    double ic50_n = D(80);
+    if (std::isfinite(ic50_n)) hyd_NH4_inhib = weibull_inhib((1 - NH3_frac) * TAN / slurry_mass, D(79), ic50_n, D(81));
+  }
+  double hyd_f = hyd_HAC_inhib * hyd_X_factor * hyd_NH4_inhib;
+  alpha_starch *= hyd_f; alpha_Cfat *= hyd_f; alpha_CPs *= hyd_f; alpha_CPf *= hyd_f; alpha_RFd *= hyd_f; alpha_VSd *= hyd_f;
 
   // Henry's constant for NH3
   double H_NH3 = 1431 * pow(1.053, (293 - temp_K));
@@ -627,6 +658,9 @@ static void rates_core(double t, const double *y_in, int ny, SEXP parms, const d
   for (int i = 0; i < n_mic; ++i) out[k++] = H2S_inhib[i];
   for (int i = 0; i < n_mic; ++i) out[k++] = ((H2_split && sub_H2[i] > 0.5) ? H2_pool : VFA) / slurry_mass / ks[i];  // sat_index
   out[k++] = (VFA_H2_ferm + alpha_xa_dead * xa_dead) / sum_rut;  // VFA_supply_VFA_demand
+  out[k++] = hyd_HAC_inhib;
+  out[k++] = hyd_X_factor;
+  out[k++] = hyd_NH4_inhib;
 }
 
 // R-callable version, returns list(derivatives, out) as required by deSolve for an R function

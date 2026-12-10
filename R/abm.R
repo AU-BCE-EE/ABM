@@ -218,6 +218,10 @@ abm <- function(
   # pH_surf_offset (default: bulk pH). Only used for the pit NH3 emission (inhibition uses the bulk pH)
   if (is.null(pars$pH_surf)) pars$pH_surf <- NA_real_
   if (is.null(pars$pH_surf_offset)) pars$pH_surf_offset <- 0
+  # Temperature of the NH3-emitting surfaces (pit surface and floor; NH3 fraction and Henry's constant): slurry
+  # temperature (temp_C) + temp_surf_offset (degC, default 0). E.g. cooled pits, where temp_C is measured at the cooled
+  # bottom and the surface is warmer. Microbes and the other equilibria use temp_C
+  if (is.null(pars$temp_surf_offset)) pars$temp_surf_offset <- 0
   # NH3 emission from the floor (floor_area, pH_floor, kl NH3_floor): if NH3_floor_pit = FALSE (default) it is not
   # removed from the pit slurry (conc_fresh is the slurry entering the pit, after losses on the floor), it is reported
   # in NH3_emis_cum and kept as external loss in NH3_emis_floor_ext_cum (N balance); TRUE = removed from pit TAN (< 2.0.47)

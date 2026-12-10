@@ -238,11 +238,14 @@ static void rates_core(double t, const double *y_in, int ny, SEXP parms, const d
   // Compute the fractions
   double HAC_frac = 1 - (1 / (1 + std::pow(10, -log_HAC - pH)));
   double NH3_frac = 1 / (1 + std::pow(10, -log_NH3 + std::log10(g_NH4) - pH));
-  double NH3_frac_floor = 1 / (1 + std::pow(10, -log_NH3 + std::log10(g_NH4) - pH_floor));
   // pH at the pit surface for NH3 emission: pH_surf if given (not NA), otherwise bulk pH + pH_surf_offset
   double pH_surf_fix = D(71);
   double pH_surf = ISNAN(pH_surf_fix) ? pH + D(72) : pH_surf_fix;
-  double NH3_frac_surf = 1 / (1 + std::pow(10, -log_NH3 + std::log10(g_NH4) - pH_surf));
+  // temperature at the emitting surfaces (pit surface and floor) for NH3 emission: slurry temperature + temp_surf_offset (default 0)
+  double temp_K_surf = temp_K + D(82);
+  double log_NH3_surf = - 0.09046 - 2729.31/temp_K_surf;
+  double NH3_frac_surf = 1 / (1 + std::pow(10, -log_NH3_surf + std::log10(g_NH4) - pH_surf));
+  double NH3_frac_floor = 1 / (1 + std::pow(10, -log_NH3_surf + std::log10(g_NH4) - pH_floor));   // floor: surface temperature
   // Floor NH3 emission removed from the pit slurry TAN (TRUE, < 2.0.47) or external (FALSE, default)
   bool NH3_floor_pit = Rf_asLogical(P(73));
   double H2S_frac = 1 - (1 / (1 + std::pow(10, -log_H2S - pH)));
@@ -305,7 +308,7 @@ static void rates_core(double t, const double *y_in, int ny, SEXP parms, const d
   alpha_starch *= hyd_f; alpha_Cfat *= hyd_f; alpha_CPs *= hyd_f; alpha_CPf *= hyd_f; alpha_RFd *= hyd_f; alpha_VSd *= hyd_f;
 
   // Henry's constant for NH3
-  double H_NH3 = 1431 * pow(1.053, (293 - temp_K));
+  double H_NH3_surf = 1431 * pow(1.053, (293 - temp_K_surf));   // pit surface and floor (temp_surf_offset)
 
   // Henry's constant for oxygen
   double kH_oxygen = 0.0013 * exp(1700 * ((1 / temp_K) - (1 / temp_standard))) * 32 * 1000;
@@ -320,8 +323,8 @@ static void rates_core(double t, const double *y_in, int ny, SEXP parms, const d
   double f_empty = slurry_mass / (slurry_mass + 0.01 * area);
 
   // NH3 emission rates
-  double NH3_emis_rate_floor = f_empty * kl_NH3_floor * floor_area * ((NH3_frac_floor * TAN) / slurry_mass) * 1000 / H_NH3;
-  double NH3_emis_rate_pit = f_empty * kl_NH3 * area * ((NH3_frac_surf * TAN) / slurry_mass) * 1000 / H_NH3;
+  double NH3_emis_rate_floor = f_empty * kl_NH3_floor * floor_area * ((NH3_frac_floor * TAN) / slurry_mass) * 1000 / H_NH3_surf;
+  double NH3_emis_rate_pit = f_empty * kl_NH3 * area * ((NH3_frac_surf * TAN) / slurry_mass) * 1000 / H_NH3_surf;
 
   // H2S emission rate
   double H2S_emis_rate = f_empty * kl_H2S * area * ((H2S_frac * sulfide) / slurry_mass) * 1000;

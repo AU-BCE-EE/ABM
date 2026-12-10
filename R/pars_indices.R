@@ -9,7 +9,7 @@ rates_pars_names <- c('slurry_prod_rate','t_run','n_mic','temp_standard', 'A', '
   'temp_C_tab', 'pH_tab', 'conc_fresh_tab', 'xa_fresh_tab', 'out_names', 'mol_COD', 'sub_H2', 'H2_sat', 'k_H2_emis',
   'T_tail', 'tail_Q10', 'decay_Q10', 'pH_surf', 'pH_surf_offset', 'NH3_floor_pit',
   'ki_hyd_HAC_c0', 'ki_hyd_HAC_IC50', 'ki_hyd_HAC_n', 'K_hyd_X', 'hyd_X_sub',
-  'ki_hyd_NH4_c0', 'ki_hyd_NH4_IC50', 'ki_hyd_NH4_n')
+  'ki_hyd_NH4_c0', 'ki_hyd_NH4_IC50', 'ki_hyd_NH4_n', 'temp_surf_offset')
 
 pars_indices <- function(pars){
 

@@ -143,7 +143,9 @@ abm <- function(
  
     }
 
-    # Return only final values
+    # Return only final values; the output of the last startup run (same period, one cycle earlier, value = 'ts') is
+    # kept as attribute 'prev_cycle', e.g. to check that the simulation has settled (steady cycle)
+    if (startup > 0) attr(out, 'prev_cycle') <- tso
     return(out)
   } 
   
@@ -214,6 +216,10 @@ abm <- function(
   if (is.null(pars$ki_hyd_NH4_c0)) pars$ki_hyd_NH4_c0 <- 0
   if (is.null(pars$ki_hyd_NH4_IC50)) pars$ki_hyd_NH4_IC50 <- Inf
   if (is.null(pars$ki_hyd_NH4_n)) pars$ki_hyd_NH4_n <- 1
+  # (D) free H2S (H2S-S, g/kg, as ki_H2S_*): Weibull factor with ki_hyd_H2S_c0, ki_hyd_H2S_IC50, ki_hyd_H2S_n; default IC50 = Inf (off)
+  if (is.null(pars$ki_hyd_H2S_c0)) pars$ki_hyd_H2S_c0 <- 0
+  if (is.null(pars$ki_hyd_H2S_IC50)) pars$ki_hyd_H2S_IC50 <- Inf
+  if (is.null(pars$ki_hyd_H2S_n)) pars$ki_hyd_H2S_n <- 1
   # NH3 emission from the pit surface: pH at the surface = pH_surf if given (not NA), otherwise bulk slurry pH +
   # pH_surf_offset (default: bulk pH). Only used for the pit NH3 emission (inhibition uses the bulk pH)
   if (is.null(pars$pH_surf)) pars$pH_surf <- NA_real_

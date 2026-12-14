@@ -304,7 +304,13 @@ static void rates_core(double t, const double *y_in, int ny, SEXP parms, const d
     double ic50_n = D(80);
     if (std::isfinite(ic50_n)) hyd_NH4_inhib = weibull_inhib((1 - NH3_frac) * TAN / slurry_mass, D(79), ic50_n, D(81));
   }
-  double hyd_f = hyd_HAC_inhib * hyd_X_factor * hyd_NH4_inhib;
+  // (D) free H2S (Weibull), as the H2S inhibition of the microbial groups
+  double hyd_H2S_inhib = 1.0;
+  {
+    double ic50_s = D(84);
+    if (std::isfinite(ic50_s)) hyd_H2S_inhib = weibull_inhib(H2S_frac * sulfide / slurry_mass, D(83), ic50_s, D(85));
+  }
+  double hyd_f = hyd_HAC_inhib * hyd_X_factor * hyd_NH4_inhib * hyd_H2S_inhib;
   alpha_starch *= hyd_f; alpha_Cfat *= hyd_f; alpha_CPs *= hyd_f; alpha_CPf *= hyd_f; alpha_RFd *= hyd_f; alpha_VSd *= hyd_f;
 
   // Henry's constant for NH3

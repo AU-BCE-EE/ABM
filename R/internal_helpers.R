@@ -117,13 +117,33 @@ runLsoda <- function(y, times, pars, compiled = getOption('ABM.compiled', TRUE))
                     lsoda = function(...) deSolve::lsoda(...),
                     vode_bdf = function(...) deSolve::vode(..., mf = 22),
                     stop('Unknown ABM.solver option: ', solver))
+  # If the solver gives up within the interval (deSolve only warns and returns the output up to that time, which
+  # silently dropped output times, e.g. 'steady_pen: no output of the previous cycle' in ABM_fit with very stiff
+  # parameter sets: vode > maxsteps 5000), retry with maxsteps 1e5 and then with the other solver.
+  # Still incomplete: warning, and the shortened output is returned as before.
+  call_ode <- function(f, maxsteps) {
+    if (compiled) {
+      f(y = y, times = times, func = 'rates_derivs', dllname = 'ABM', initfunc = NULL,
+        parms = NULL, nout = dims[2], outnames = pars$out_names, rtol = 1E-5, atol = 1E-5, maxsteps = maxsteps)
+    } else {
+      f(y = y, times = times, func = rates_cpp, parms = pars, rtol = 1E-5, atol = 1E-5, maxsteps = maxsteps)
+    }
+  }
+  complete <- function(o) nrow(o) == length(times) && isTRUE(attr(o, 'istate')[1] >= 0)
   if (compiled) {
     dims <- rates_set_pars(pars)
     if (length(y) != dims[1]) stop('Length of y (', length(y), ') does not match number of state variables (', dims[1], ')')
-    out <- ode_fun(y = y, times = times, func = 'rates_derivs', dllname = 'ABM', initfunc = NULL,
-                   parms = NULL, nout = dims[2], outnames = pars$out_names, rtol = 1E-5, atol = 1E-5)
-  } else {
-    out <- ode_fun(y = y, times = times, func = rates_cpp, parms = pars, rtol = 1E-5, atol = 1E-5)
+  }
+  out <- suppressWarnings(call_ode(ode_fun, 5000))
+  if (!complete(out)) {
+    out <- suppressWarnings(call_ode(ode_fun, 1e5))
+    if (!complete(out)) {
+      alt <- if (solver == 'lsoda') function(...) deSolve::vode(..., mf = 22) else function(...) deSolve::lsoda(...)
+      if (compiled) rates_set_pars(pars)
+      out2 <- suppressWarnings(call_ode(alt, 1e5))
+      if (complete(out2) || nrow(out2) > nrow(out)) out <- out2
+      if (!complete(out)) warning('ODE solver did not reach the end of the interval (t = ', max(out[, 1]), ' of ', max(times), ')')
+    }
   }
   return(out)
 }

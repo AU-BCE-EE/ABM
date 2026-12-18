@@ -141,11 +141,14 @@ abm_variable <- function(days, delta_t, times, y, pars, warn, slurry_mass_approx
   dt_sm <- c(NA, diff(pars$slurry_mass[, 'time']))
   # Given (unadjusted) mass increase rate
   dm_given <- c(NA, diff(pars$slurry_mass[, 'slurry_mass'])) / dt_sm + pe_netr
-  short <- which(is.finite(slurry_prod_rate_t) & slurry_prod_rate_t < 0 & is.finite(dm_given) & dm_given >= 0)
+  # Tolerance: in a flat interval (given mass unchanged) dm_given is 0 only up to round-off (e.g. -1e-14), which skipped
+  # the rain correction there and left the rain of the whole interval in the simulated slurry (ABM_fit 2026-12-17)
+  tol_dm <- 1e-9 * max(1, abs(pe_netr))
+  short <- which(is.finite(slurry_prod_rate_t) & slurry_prod_rate_t < 0 & is.finite(dm_given) & dm_given >= -tol_dm)
   # Not for the added final interval when simulation continues past given slurry mass data (no data there)
   if (extended) short <- short[short != length(slurry_prod_rate_t)]
   if (length(short) > 0) {
-    rain_t[short] <- dm_given[short] / (pars$area * pars$dens / 1000) + pars$evap
+    rain_t[short] <- pmax(dm_given[short], 0) / (pars$area * pars$dens / 1000) + pars$evap
     if (warn) {
       st_sm <- pars$slurry_mass[, 'time']
       excess <- sum((pars$rain - rain_t[short]) * pars$area * pars$dens / 1000 * dt_sm[short])

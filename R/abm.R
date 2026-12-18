@@ -32,6 +32,7 @@ abm <- function(
   add_pars = NULL,
   pars = NULL,
   startup = 0, # Now number of times complete simulation should be run before returning results
+  startup_empty = FALSE, # TRUE: each later startup/final run starts from the end state emptied (and washed) to its initial slurry mass, see below
   starting = NULL,
   approx_method = c(temp = 'linear', pH = 'linear', slurry_mass = 'early', conc_fresh = 'constant'), 
   par_key = '\\.',
@@ -129,6 +130,40 @@ abm <- function(
         grps <- if ('grps' %in% names(add_pars)) add_pars[['grps']] else if (!is.null(anim_pars)) anim_pars$grps else if (!is.null(pars)) pars$grps else grp_pars$grps
         xa_init <- unlist(tso[nrow(tso), paste0(grps, '_conc')])
         names(xa_init) <- grps
+
+        # startup_empty = TRUE (ABM_fit 2026-12-17): the next run starts at its own initial slurry mass, which is usually
+        # the level after an emptying (and wash). Without this, it started with the pit-mean concentrations at the end of
+        # the run (e.g. TAN of a full pit in a just-washed pit). Here the end state is emptied to the initial mass as in
+        # emptyStore() (residual enrichment of organic matter and microbes), then, if the series has washes and the initial
+        # mass is a post-wash level (<= 1.25 x the largest level at a wash row), washed with the median wash_water and
+        # emptied again to the initial mass (as abm_variable() does at a wash). Concentrations only: the removed slurry
+        # is outside the final run and its balances.
+        pu <- attr(tso, 'pars_used')
+        if (startup_empty && !is.null(pu) && is.data.frame(pu$slurry_mass)) {
+          m_end <- tso[nrow(tso), 'slurry_mass']; m0 <- pu$slurry_mass$slurry_mass[1]
+          re <- pu$resid_enrich
+          if (length(re) == 1 && is.null(names(re))) re <- c(OM = re[[1]], mic = re[[1]])
+          k_wash <- if ('mic_wash' %in% names(re)) re[['mic_wash']] else re[['mic']]
+          om <- c('RFd', 'CPs', 'iNDF', 'VSd', 'Cfat', 'starch', 'ash')
+          is_om <- names(init_pars$conc_init) %in% om
+          is_mic <- grepl('^xa', names(init_pars$conc_init))
+          # residual / pit-mean concentration ratio for an emptying from mass m1 to m0 (emptyStore)
+          fac <- function(m1, k) { f <- m0 / m1; logistic(logit(f) + k) / f }
+          if (m0 > 0 && m_end > m0) {
+            init_pars$conc_init[is_om] <- init_pars$conc_init[is_om] * fac(m_end, re[['OM']])
+            init_pars$conc_init[is_mic] <- init_pars$conc_init[is_mic] * fac(m_end, re[['mic']])
+            xa_init <- xa_init * fac(m_end, re[['mic']])
+            ww <- if ('wash_water' %in% names(pu$slurry_mass)) pu$slurry_mass$wash_water else 0
+            iw <- which(!is.na(ww) & ww > 0)
+            if (length(iw) > 0 && m0 <= 1.25 * max(pu$slurry_mass$slurry_mass[iw])) {
+              W <- stats::median(ww[iw]); dil <- m0 / (m0 + W)
+              init_pars$conc_init <- init_pars$conc_init * dil
+              init_pars$conc_init[is_om] <- init_pars$conc_init[is_om] * fac(m0 + W, re[['OM']])
+              init_pars$conc_init[is_mic] <- init_pars$conc_init[is_mic] * fac(m0 + W, k_wash)
+              xa_init <- xa_init * dil * fac(m0 + W, k_wash)
+            }
+          }
+        }
         if (is.null(anim_pars)) {
           grp_pars$xa_init <- xa_init
         } else {
@@ -234,7 +269,10 @@ abm <- function(
   if (is.null(pars$NH3_floor_pit)) pars$NH3_floor_pit <- FALSE
 
   # if variable conc fresh, we need to modify the conc_init a little
-  if (is.data.frame(pars$conc_fresh) & (length(pars$conc_init) == length(pars$conc_fresh))) {
+  # Only when conc_init is itself the conc_fresh data frame (default): a startup state (named vector of the components
+  # + H2, the same length as conc_fresh with its time column) was replaced by the first fresh row before
+  # (fixed 2026-12-17, ABM_fit: barns with time-variable conc_fresh restarted every run from fresh manure)
+  if (is.data.frame(pars$conc_fresh) && is.data.frame(pars$conc_init)) {
     pars$conc_init <- pars$conc_fresh[1, -which(names(pars$conc_fresh) == "time")]
   } 
   
@@ -798,7 +836,11 @@ abm <- function(
   
   if (substring(value, 1, 3) == 'sum') return(summ)
   # ts = time series
-  if (value == 'ts') return(dat)
+  if (value == 'ts') {
+    # parameters used, for a startup with startup_empty = TRUE (residual enrichment, slurry mass and wash series)
+    attr(dat, 'pars_used') <- list(resid_enrich = pars$resid_enrich, slurry_mass = pars$slurry_mass)
+    return(dat)
+  }
   if (substring(value, 1, 3) == 'eff') return(eff)
 
   # NTS: create and return cumulative effluent here?
